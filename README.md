@@ -21,3 +21,6 @@ Add their email to the `members` table, then create their user under Authenticat
 
 ## Backups
 In the app: **Household settings → Download a backup**. Do it every so often.
+
+## For Jackie (Muse)
+See [HANDBOOK.md](HANDBOOK.md): how to read and change the data, and how to change the code.
