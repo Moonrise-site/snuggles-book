@@ -437,7 +437,9 @@ async function backupLoad(file){
   COLS.forEach(c=>{const a=cols&&cols[c];const list=Array.isArray(a)?a:a&&typeof a==='object'?Object.entries(a).map(([id,v])=>({...v,id})):[];
     list.forEach(x=>{if(x&&x.id!=null)rows.push({col:c,id:String(x.id),data:strip(x),updated_at:new Date().toISOString()})})});
   if(!rows.length){toast('That file has nothing to load.');return}
-  if(!confirm(`Load ${rows.length} items from this backup? Items with the same name are replaced; nothing else is deleted.`))return;
+  openDlg('Load this backup?',`<p>This backup has <b>${rows.length} items</b>. Items already in the book with the same name are replaced; nothing else is deleted.</p>`,{saveLabel:'Load '+rows.length+' items',save:()=>backupPut(rows)});
+}
+async function backupPut(rows){
   if(!sb){rows.forEach(r=>upLocal(r.col,r.id,r.data));saveLocal();render();toast(`Loaded ${rows.length} items`);return}
   for(let i=0;i<rows.length;i+=400){const{error}=await sb.from('docs').upsert(rows.slice(i,i+400));if(error){fail(error);return}}
   rows.forEach(r=>upLocal(r.col,r.id,r.data));render();toast(`Loaded ${rows.length} items`)}
