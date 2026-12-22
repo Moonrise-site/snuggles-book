@@ -449,11 +449,10 @@ let rq=0;function scheduleRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq
 function occurs(e,day){
   if(!e.date||day<e.date)return false;const n=diff(e.date,day);
   switch(e.repeat){case'weekly':return n%7===0;case'fortnightly':return n%14===0;
-  case'monthly':return day.slice(8)===e.date.slice(8);case'yearly':return day.slice(5)===e.date.slice(5);default:return n===0}
+  case'monthly':return day.slice(8)===e.date.slice(8);case'yearly':return day.slice(5)===e.date.slice(5);default:return n===0||(!!e.endDate&&day<=e.endDate)}
 }
 const occursG=(e,day)=>!!e.date&&day>=e.date&&day<=(e.endDate||e.date);
 const eventsOn=day=>[...S.events.filter(e=>occurs(e,day)),...S.gcal.filter(e=>occursG(e,day)).map(e=>({...e,g:true}))].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||String(a.title).localeCompare(String(b.title)));
-const calInfo=()=>S.settings.find(x=>x.id==='calendars')||{};
 const whoColor=e=>{const w=Array.isArray(e.who)?e.who:[];return w.length===1?P(w[0]).color:shared()};
 const whoName=w=>{w=Array.isArray(w)?w:[];if(!w.length)return'Everyone';const r=real();if(r.every(p=>w.includes(p.k)))return['Everyone',...w.filter(k=>!r.some(p=>p.k===k)).map(k=>P(k).name)].join(' & ');return w.map(k=>P(k).name).join(' & ')};
 function choreDue(c){const t=today();if(!c.last)return{days:-999,date:t};const due=add(c.last,Number(c.every)||7);return{days:diff(t,due),date:due}}
@@ -553,8 +552,7 @@ R.calendar=()=>{
   const [y,mo]=ui.cal.split('-').map(Number),first=`${y}-${pad(mo)}-01`,start=monday(first),t=today();
   let cells='';for(let i=0;i<42;i++){const d=add(start,i);if(i===35&&d.slice(0,7)!==ui.cal)break;const ev=calItems(d);
     cells+=`<div class="c${d.slice(0,7)!==ui.cal?' out':''}${d===t?' now':''}" data-act="add-event" data-d="${d}"><span class="dn">${F(d,{day:'numeric'})}</span>${ev.slice(0,3).map(x=>x.h).join('')}${ev.length>3?`<button type="button" class="more" data-act="day-open" data-d="${d}" aria-label="Show all ${ev.length} items on ${esc(F(d,{weekday:'long',day:'numeric',month:'long'}))}">+${ev.length-3} more</button>`:''}</div>`}
-  const ci=calInfo(),ls=ci.syncedAt?new Date(ci.syncedAt):null;
-  return`<div class="head"><div><span class="eyebrow">${S.gcal.length||ls?`Mirrored from Google Calendar${ls&&!isNaN(ls)?' · updated '+esc(ls.toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'})):''}`:'Calendar'}</span><h1>${esc(F(first,{month:'long',year:'numeric'}))}</h1></div>
+  return`<div class="head"><div><span class="eyebrow">Calendar</span><h1>${esc(F(first,{month:'long',year:'numeric'}))}</h1></div>
   <div class="acts"><button class="btn" data-act="cal" data-n="-1" aria-label="Previous month">←</button><button class="btn" data-act="cal" data-n="0">Today</button><button class="btn" data-act="cal" data-n="1" aria-label="Next month">→</button><button class="btn" data-act="print" data-k="month">Print month</button><button class="btn pri" data-act="add-event" data-d="${t}">Add event</button></div></div>
   <div class="chips">${people().map(p=>`<span class="pill soft" style="display:inline-flex;gap:6px;align-items:center"><span class="sw" style="background:${esc(p.color)}"></span>${esc(p.name)}</span>`).join('')}<span class="pill soft" style="display:inline-flex;gap:6px;align-items:center"><span class="sw" style="background:${esc(shared())}"></span>Shared</span><span class="pill soft" style="display:inline-flex;gap:6px;align-items:center"><span class="sw" style="background:transparent;border:1px dashed var(--muted)"></span>Timed task</span></div>
   <div class="cal">${DAYS.map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`};
@@ -753,18 +751,6 @@ $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))closeDlg()});
 const fld=(label,html)=>`<label class="f">${esc(label)}${html}</label>`;
 const need=(fd,k,msg)=>{const v=String(fd.get(k)||'').trim();if(!v){toast(msg);return null}return v};
 
-const gURL=(t,d,st,en)=>{const c=x=>x.replace(/-/g,'').replace(/:/g,'');let dates;
-  if(st){const e2=en&&en>st?en:`${pad(Math.min(23,Number(st.slice(0,2))+1))}:${st.slice(3,5)}`;dates=`${c(d)}T${c(st)}00/${c(d)}T${c(e2)}00`}else dates=`${c(d)}/${c(add(d,1))}`;
-  return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t||'')+'&dates='+dates+'&ctz=America/Toronto'};
-function gcalAdd(date){
-  const hint=(calInfo().list||[]).filter(c=>c.name).map(c=>`<b>${esc(c.name)}</b> for ${esc(whoName(c.who))}`).join(', ');
-  openDlg('New event',`<p class="muted small">Events live in Google Calendar. Fill this in, then finish in Google and choose the calendar${hint?`: ${hint}`:''}. It shows up here at the next hourly sync.</p>
-  ${fld('What',`<input name="title" placeholder="Dentist, vet, Conner’s game">`)}
-  <div class="f2">${fld('Date',`<input type="date" name="date" value="${esc(date||today())}">`)}${fld('Starts (blank for all day)',`<input type="time" name="st">`)}</div>
-  ${fld('Ends',`<input type="time" name="en">`)}`,
-  {foot:`<button type="button" class="btn q" data-close>Cancel</button><a class="btn pri" id="gAdd" target="_blank" rel="noopener" href="#">Continue in Google Calendar ↗</a>`});
-  const f=$('#dlgForm'),a=$('#gAdd'),v=n=>f.elements.namedItem(n).value;const upd=()=>{a.href=gURL(v('title').trim(),v('date')||today(),v('st'),v('en'))};upd();f.addEventListener('input',upd);a.addEventListener('click',()=>setTimeout(closeDlg,300));
-}
 function gcalOpen(id){
   const e=S.gcal.find(x=>x.id===id);if(!e)return;
   const when=F(e.date,{weekday:'long',day:'numeric',month:'long'})+(e.endDate&&e.endDate!==e.date?' – '+F(e.endDate,{weekday:'long',day:'numeric',month:'long'}):'')+(e.time?` · ${e.time}${e.end?'–'+e.end:''}`:' · all day');
@@ -772,20 +758,25 @@ function gcalOpen(id){
   openDlg(e.title||'Event',`<p><span class="eyebrow">${esc(when)}</span></p>
   <p style="display:flex;gap:8px;align-items:center"><span class="sw" style="background:${esc(whoColor(e))}"></span>${esc(whoName(e.who))}${e.cal?`<span class="muted small">· ${esc(e.cal)} calendar</span>`:''}</p>
   ${e.loc?`<p><span class="muted small">Where</span><br>${esc(e.loc)}</p>`:''}${e.notes?`<p style="white-space:pre-wrap">${esc(e.notes)}</p>`:''}`,
-  {foot:`<span class="muted small" style="margin-right:auto">From Google Calendar</span>${link?`<a class="btn pri" target="_blank" rel="noopener" href="${esc(link)}">Open in Google Calendar ↗</a>`:''}`});
+  {foot:`<span class="muted small" style="margin-right:auto">Copied from Google Calendar in December. Changes there don’t show here.</span>${link?`<a class="btn pri" target="_blank" rel="noopener" href="${esc(link)}">Open in Google Calendar ↗</a>`:''}`});
 }
 function eventForm(id,date){
   if(id&&S.gcal.some(x=>x.id===id))return gcalOpen(id);
-  if(!id)return gcalAdd(date);
   const e=id?S.events.find(x=>x.id===id):{date:date||today(),who:[me()],repeat:'none'};if(!e)return;
   const w=Array.isArray(e.who)?e.who:[];
   openDlg(id?'Edit event':'New event',`${fld('What',`<input name="title" value="${esc(e.title)}" placeholder="Dentist, bins out, football">`)}
-  <div class="f2">${fld('Date',`<input type="date" name="date" value="${esc(e.date)}">`)}${fld('Time (blank for all day)',`<input type="time" name="time" value="${esc(e.time)}">`)}</div>
+  <div class="f2">${fld('Date',`<input type="date" name="date" value="${esc(e.date)}">`)}${fld('Last day (if more than one)',`<input type="date" name="endDate" value="${esc(e.endDate)}">`)}</div>
+  <div class="f2">${fld('Starts (blank for all day)',`<input type="time" name="time" value="${esc(e.time)}">`)}${fld('Ends',`<input type="time" name="end" value="${esc(e.end)}">`)}</div>
+  ${fld('Where',`<input name="loc" value="${esc(e.loc)}">`)}
   <div class="f">Who<div class="pick">${people().map(p=>`<label><input type="checkbox" name="who" value="${esc(p.k)}"${w.includes(p.k)?' checked':''}><span class="sw" style="background:${esc(p.color)}"></span>${esc(p.name)}</label>`).join('')}</div></div>
   ${fld('Repeats',`<select name="repeat">${REPEAT.map(([v,l])=>opt(v,l,e.repeat)).join('')}</select>`)}
   ${fld('Notes',`<textarea name="notes" style="min-height:70px">${esc(e.notes)}</textarea>`)}`,
   {save:fd=>{const t=need(fd,'title','Give the event a name.');const d=String(fd.get('date')||'');if(!t)return false;if(!d){toast('Pick a date.');return false}
-    put('events',id||uid(),{title:t,date:d,time:String(fd.get('time')||''),who:fd.getAll('who').map(String),repeat:String(fd.get('repeat')),notes:String(fd.get('notes')||'')});toast('Saved')},
+    const g=k=>String(fd.get(k)||'').trim(),ed=g('endDate'),rp=g('repeat');
+    if(ed&&ed<d){toast('The last day is before the first day.');return false}
+    if(ed>d&&rp!=='none'){toast('An event over several days can’t repeat.');return false}
+    if(g('time')&&g('end')&&!(ed>d)&&g('end')<=g('time')){toast('The end time is before the start.');return false}
+    put('events',id||uid(),{title:t,date:d,endDate:ed>d?ed:'',time:g('time'),end:g('time')?g('end'):'',loc:g('loc'),who:fd.getAll('who').map(String),repeat:rp,notes:String(fd.get('notes')||'')});toast('Saved')},
    remove:id?()=>{del('events',id);toast('Event deleted')}:null});
 }
 function taskForm(id,day){
