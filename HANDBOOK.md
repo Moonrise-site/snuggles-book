@@ -119,6 +119,8 @@ Dates are `YYYY-MM-DD` text, times are `HH:MM`, and `at` is a timestamp in milli
 | `loc`, `notes` | text |
 | `repeat` | `none`, `weekly`, `fortnightly`, `monthly`, `yearly` |
 
+An event with an `endDate` shows on every day up to that date, and should have `repeat` set to `none`.
+
 (`gcal` holds old copies of Google Calendar events. It doesn't update anymore, so leave it alone.)
 
 ### `meals`: dinner plan
