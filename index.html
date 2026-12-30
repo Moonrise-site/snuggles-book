@@ -499,7 +499,7 @@ R.week=()=>{
   return pageT(L('Semaine','Week'),more('week'))+segH('seg',ui.seg,[['agenda','Agenda'],['month',L('Mois','Month')]],L('Affichage','View'))+`<div class="chips">${[['',L('Tout','All')],...people().filter(p=>!p.agent).map(p=>[p.k,p.name])].map(([k,l])=>`<button class="chip" data-act="wf" data-k="${esc(k)}" aria-pressed="${f===k}">${esc(l)}</button>`).join('')}</div>`+`<div class="col">${body}</div>`};
 
 /* ---------- Meals and the recipe book ---------- */
-const themeL=t=>L({meal:'Repas',dessert:'Desserts',snack:'Collations',salad:'Salades',soup:'Soupes',breakfast:'Déjeuners'}[tkey(t)]||t,t);
+const themeL=t=>L({meal:'Repas',dessert:'Desserts',snack:'Collations',salad:'Salades',soup:'Soupes',breakfast:'Déjeuners','starters and side':'Entrées et à-côtés'}[tkey(t)]||t,t);
 const mins=r=>{const t=norm(r.time);if(!t)return 0;const h=t.match(/(\d+)\s*h/),m=t.match(/(\d+)(?:\s*(?:-|to|a)\s*(\d+))?\s*m/);return(h?+h[1]*60:0)+(m?+(m[2]||m[1]):0)};
 const WORDS=[['saumon','salmon'],['poulet','chicken'],['crevette','shrimp'],['salade','salad'],['nouille','noodle'],['riz','rice'],['banane','banana'],['boeuf','beef'],['porc','pork'],['thon','tuna'],['dinde','turkey'],['carotte','carrot'],['pain','bread'],['chou','cabbage'],['fromage','cheese'],['biscuit','cookie'],['soupe','soup']];
 const alt=w=>{const x=w.replace(/s$/,''),p=WORDS.find(y=>y.includes(x));return p?p:[x]};
