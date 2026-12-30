@@ -190,6 +190,7 @@ The trip name is in `settings`, item `packing`: `{"trip": "Weekend away", "when"
 | `unit` / `unitFr` | `"rolls"` / `"rouleaux"` | what is counted |
 | `low` | `2` | at this number or less, the app offers it for the grocery list |
 | `aisle` | `"Household"` | same aisles as `groceries` |
+| `sec` | `"cleaning"` | section on the page: `dogs`, `cleaning`, `bath`, `kitchen`, `freezer`, `house`, `car` or `other` |
 | `place` | `"Basement shelf"` | optional |
 | `on` | `"2027-02-08"` | last counted |
 

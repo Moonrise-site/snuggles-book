@@ -568,6 +568,8 @@ R.cleaning=()=>{
   +`<button class="btn" data-act="chore-form">+ ${L('Tâche ménagère','Chore')}</button>${paused.length?`<details class="list" data-keep="paused"><summary class="it"><span class="gr">${L('En pause','Paused')} (${paused.length})</span><span class="pm"></span></summary>${paused.map(c=>`<div class="it"><span class="gr">${esc(choreT(c))}</span><button class="btn sm" data-act="chore-on" ${did(c.id)}>${L('Reprendre','Resume')}</button></div>`).join('')}</details>`:''}`};
 
 /* ---------- Inventory: what's in the house; at `low` or under, it's offered to the grocery list ---------- */
+const ISEC=()=>[['dogs',L('Chiens','Dogs')],['cleaning',L('Nettoyage','Cleaning')],['bath',L('Salle de bain et pharmacie','Bathroom and pharmacy')],['kitchen',L('Cuisine','Kitchen')],['freezer',L('Congélateur','Freezer')],['house',L('Maison','House')],['car',L('Auto','Car')],['other',L('Autre','Other')]];
+const invS=x=>ISEC().some(s=>s[0]===x.sec)?x.sec:'other';
 const invT=x=>lang==='fr'&&x.nameFr||x.name,unitL=x=>lang==='fr'&&x.unitFr||x.unit||'';
 const isLow=x=>(+x.qty||0)<=(+x.low||0);
 const onList=x=>S.groceries.some(g=>!g.done&&[norm(x.name),norm(x.nameFr||x.name)].includes(norm(g.name)));
@@ -575,7 +577,7 @@ const invRow=x=>{const n=invT(x),q=+x.qty||0;return`<div class="it inv"><button 
 R.inventory=()=>{const all=S.inventory.slice().sort((a,b)=>invT(a).localeCompare(invT(b))),low=all.filter(isLow);
   return back()+pageT(L('Inventaire','Inventory'))
   +(low.length?`<section class="sec"><h2>${L('À racheter bientôt','To buy soon')}</h2><div class="list">${low.map(x=>`<div class="it"><span class="gr">${esc(invT(x))}<small>${L('Il en reste ','Left: ')}${+x.qty||0} ${esc(unitL(x))}</small></span>${onList(x)?`<span class="muted small">${L('Sur la liste','On the list')}</span>`:`<button type="button" class="btn sm" data-act="inv-buy" ${did(x.id)}>+ ${L('Épicerie','Groceries')}</button>`}</div>`).join('')}</div></section>`:'')
-  +(all.length?AISLES.map(a=>[a,all.filter(x=>(AISLES.includes(x.aisle)?x.aisle:'Other')===a)]).filter(x=>x[1].length).map(([a,l])=>`<section class="sec"><h2>${esc(aisleL(a))}</h2><div class="list">${l.map(invRow).join('')}</div></section>`).join(''):`<p class="muted">${L('Ajoute ce que tu gardes en réserve. L’app te dira quand il est temps d’en racheter.','Add what you keep in stock. The app will tell you when it’s time to buy more.')}</p>`)
+  +(all.length?ISEC().map(([k,t])=>[t,all.filter(x=>invS(x)===k)]).filter(x=>x[1].length).map(([t,l])=>`<section class="sec"><h2>${esc(t)}</h2><div class="list">${l.map(invRow).join('')}</div></section>`).join(''):`<p class="muted">${L('Ajoute ce que tu gardes en réserve. L’app te dira quand il est temps d’en racheter.','Add what you keep in stock. The app will tell you when it’s time to buy more.')}</p>`)
   +`<button class="btn" data-act="inv-form">+ ${L('Article','Item')}</button>`};
 
 /* ---------- Packing ---------- */
@@ -704,11 +706,11 @@ function houseForm(id,sec){
   if(id&&!('ontouchstart'in window))$('#dlgForm').elements.body.focus();
 }
 function invForm(id){
-  const x=id?S.inventory.find(y=>y.id===id):{qty:1,low:1,aisle:'Household'};if(!x)return;const num=(fd,k)=>Math.max(0,parseInt(val(fd,k))||0);
+  const x=id?S.inventory.find(y=>y.id===id):{qty:1,low:1,aisle:'Household',sec:'house'};if(!x)return;const num=(fd,k)=>Math.max(0,parseInt(val(fd,k))||0);
   openDlg(id?invT(x):L('Ajouter à l’inventaire','Add to the inventory'),`${fld(L('Quoi','What'),`<input name="name" value="${esc(id?invT(x):'')}">`)}<div class="f2">${fld(L('Combien il en reste','How many are left'),`<input name="qty" inputmode="numeric" value="${esc(x.qty??'')}">`)}${fld(L('Compté en','Counted in'),`<input name="unit" value="${esc(unitL(x))}" placeholder="${L('rouleaux, boîtes…','rolls, boxes…')}">`)}</div>
-  ${fld(L('En racheter quand il en reste','Buy more when this many are left'),`<input name="low" inputmode="numeric" value="${esc(x.low??'')}">`)}<div class="f2">${fld(L('Rayon','Aisle'),`<select name="aisle">${AISLES.map(a=>opt(a,aisleL(a),x.aisle||'Other')).join('')}</select>`)}${fld(L('Rangé où (facultatif)','Kept where (optional)'),`<input name="place" value="${esc(x.place||'')}">`)}</div>`,
+  <div class="f2">${fld('Section',`<select name="sec">${ISEC().map(([k,l])=>opt(k,l,invS(x))).join('')}</select>`)}${fld(L('En racheter à','Buy more at'),`<input name="low" inputmode="numeric" value="${esc(x.low??'')}">`)}</div><div class="f2">${fld(L('Rayon à l’épicerie','Grocery aisle'),`<select name="aisle">${AISLES.map(a=>opt(a,aisleL(a),x.aisle||'Other')).join('')}</select>`)}${fld(L('Rangé où (facultatif)','Kept where (optional)'),`<input name="place" value="${esc(x.place||'')}">`)}</div>`,
   {save:fd=>{const n=need(fd,'name',L('Écris le nom de l’article.','Write the item’s name.'));if(!n)return false;const u=val(fd,'unit'),fn=lang==='fr'&&id&&x.nameFr,fu=lang==='fr'&&id&&x.unitFr;
-    put('inventory',id||uid(),{...x,name:fn?x.name:n,nameFr:fn?n:x.nameFr||'',unit:fu?x.unit:u,unitFr:fu?u:x.unitFr||'',qty:num(fd,'qty'),low:num(fd,'low'),aisle:val(fd,'aisle'),place:val(fd,'place'),on:today()});saved()},
+    put('inventory',id||uid(),{...x,name:fn?x.name:n,nameFr:fn?n:x.nameFr||'',unit:fu?x.unit:u,unitFr:fu?u:x.unitFr||'',qty:num(fd,'qty'),low:num(fd,'low'),aisle:val(fd,'aisle'),sec:val(fd,'sec'),place:val(fd,'place'),on:today()});saved()},
    remove:id?removed(L('Enlevé de l’inventaire','Removed from the inventory'),()=>del('inventory',id)):null});
 }
 function groForm(id){
