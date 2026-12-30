@@ -182,6 +182,19 @@ The trip name is in `settings`, item `packing`: `{"trip": "Weekend away", "when"
 ### `house`: house book (contacts, contracts, the house)
 `sec` (copy it from an existing entry), `title`, `body` (a phone number in it becomes a call link), `gone` (`true` = hidden). The page also shows built-in blanks to fill in, such as the plumber and the vet. **Never put passwords here.**
 
+### `inventory`: what's in the house
+| field | example | notes |
+|---|---|---|
+| `name` / `nameFr` | `"Paper towels"` / `"Essuie-tout"` | English and French names |
+| `qty` | `6` | how many are left |
+| `unit` / `unitFr` | `"rolls"` / `"rouleaux"` | what is counted |
+| `low` | `2` | at this number or less, the app offers it for the grocery list |
+| `aisle` | `"Household"` | same aisles as `groceries` |
+| `place` | `"Basement shelf"` | optional |
+| `on` | `"2027-02-08"` | last counted |
+
+Buying something doesn't raise `qty` by itself: update it when the shopping is put away.
+
 ### `notes`: home notes
 `title`, `body` (text), `pinned` (`true` shows it on Today).
 
@@ -216,7 +229,7 @@ Inside `index.html`, the parts to know:
 - `L('texte français', 'English text')` wraps **every** text people see. Always write both.
 - `put(col, id, obj)` and `del(col, id)` save and delete. Always use these; never call Supabase directly from page code. They save on the device first, then send, so they also work with no connection.
 - `undoable('message', () => { … })` runs changes and shows the message with an Undo button. Use it for ticks, moves and deletes.
-- `R.<page>` draws each page: `today`, `week`, `meals`, `groceries`, `home`, `cleaning`, `packing`, `book`, `budget`. The address ends with the page name, e.g. `#week`.
+- `R.<page>` draws each page: `today`, `week`, `meals`, `groceries`, `home`, `cleaning`, `inventory`, `packing`, `book`, `budget`. The address ends with the page name, e.g. `#week`.
 - A button with `data-act="name"` runs `A.name`, with its other `data-` values.
 - Printing and other extras are in the **⋯** menu at the top of a page.
 - `esc()` goes around anything typed by a person before it's put in the page.

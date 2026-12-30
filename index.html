@@ -77,6 +77,7 @@ button.gr{background:none;border:0;padding:6px 0;text-align:left;min-height:44px
 .on>.ck i{background:var(--ok);border-color:var(--ok);color:var(--surface)}.on>.gr{color:var(--muted);text-decoration:line-through}
 .wh{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--sunk);border-radius:999px;font-size:13px;font-weight:600;padding:5px 11px;white-space:nowrap;min-height:30px;flex:none}.wh i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 button.wh{min-height:44px}
+.step{display:flex;align-items:center;flex:none;background:var(--sunk);border-radius:12px}.step button{width:44px;height:48px;border:0;background:none;font-size:22px;color:inherit}.step button:disabled{opacity:.35}.step span{min-width:52px;text-align:center;line-height:1.15}.step small{display:block;font-size:12px;color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:12px;min-height:46px;padding:9px 16px;font-weight:600;color:var(--ink);text-decoration:none}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.btn.sm{min-height:44px;padding:6px 12px;font-size:15px}.btn.w{width:100%}.btn.q{background:none;border-color:transparent;color:var(--muted)}.btn.del{color:var(--bad)}
 .btn:disabled{background:var(--sunk);border-color:transparent;color:var(--muted);cursor:default}
@@ -204,7 +205,7 @@ const DEF_PEOPLE=[{k:'a',name:'Me',color:'#EBA3BD'},{k:'b',name:'Conner',color:'
 const SHARED_DEF='#E8843F';
 
 /* ---------- state ---------- */
-const COLS=['events','tasks','recipes','groceries','chores','notes','meals','settings','budget','gcal','packing','templates','house'];
+const COLS=['events','tasks','recipes','groceries','chores','notes','meals','settings','budget','gcal','packing','templates','house','inventory'];
 const S={};COLS.forEach(c=>S[c]=[]);
 const CFG=window.SNUGGLES||{};
 let local=false,loaded=false;
@@ -396,10 +397,10 @@ const late=()=>S.tasks.filter(t=>!isRep(t)&&!t.done&&t.day&&t.day<today()).sort(
 const someday=()=>S.tasks.filter(t=>!t.day&&!t.done);
 
 /* ---------- shell ---------- */
-const ICON={today:'<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',week:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',meals:'<path d="M4 12h16a8 8 0 0 1-5 7H9a8 8 0 0 1-5-7ZM9 8c0-2 1.5-2 1.5-4M14 8c0-2 1.5-2 1.5-4"/>',groceries:'<path d="M5 9h14l-1.2 10H6.200ZM8.5 9a3.5 4.5 0 0 1 7 0"/>',home:'<path d="m4 11 8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1ZM10 20v-6h4v6"/>',plus:'<path d="M12 5v14M5 12h14"/>',ck:'<path d="m5 12 5 5 9-10"/>',cleaning:'<path d="M14 3 9.5 11M6 12l7 4-2 5H4c1.5-2.5 1-6 2-9ZM17 14v4M15 16h4"/>',packing:'<rect x="4" y="8" width="16" height="12" rx="2.5"/><path d="M9 8V5h6v3M9 12v4M15 12v4"/>',book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3ZM5 17a3 3 0 0 1 3-3h11M9 8h6"/>',budget:'<circle cx="12" cy="12" r="8"/><path d="M14.5 9.500c-.5-1-4.5-1.5-4.5.6 0 2 4.5 1.2 4.5 3.3 0 2.2-4.3 1.9-5 .4M12 7v10"/>'};
+const ICON={inventory:'<path d="M4 8.500 12 4l8 4.500v7.500L12 20.500 4 16ZM4 8.500l8 4.500 8-4.500M12 13v7.500"/>',today:'<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',week:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',meals:'<path d="M4 12h16a8 8 0 0 1-5 7H9a8 8 0 0 1-5-7ZM9 8c0-2 1.5-2 1.5-4M14 8c0-2 1.5-2 1.5-4"/>',groceries:'<path d="M5 9h14l-1.2 10H6.200ZM8.5 9a3.5 4.5 0 0 1 7 0"/>',home:'<path d="m4 11 8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1ZM10 20v-6h4v6"/>',plus:'<path d="M12 5v14M5 12h14"/>',ck:'<path d="m5 12 5 5 9-10"/>',cleaning:'<path d="M14 3 9.5 11M6 12l7 4-2 5H4c1.5-2.5 1-6 2-9ZM17 14v4M15 16h4"/>',packing:'<rect x="4" y="8" width="16" height="12" rx="2.5"/><path d="M9 8V5h6v3M9 12v4M15 12v4"/>',book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3ZM5 17a3 3 0 0 1 3-3h11M9 8h6"/>',budget:'<circle cx="12" cy="12" r="8"/><path d="M14.5 9.500c-.5-1-4.5-1.5-4.5.6 0 2 4.5 1.2 4.5 3.3 0 2.2-4.3 1.9-5 .4M12 7v10"/>'};
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const VIEWS=()=>[['today',L('Aujourd’hui','Today')],['week',L('Semaine','Week')],['meals',L('Repas','Meals')],['groceries',L('Épicerie','Groceries')],['home',L('Maison','Home')]];
-const SUBS=()=>[['cleaning',L('Ménage','Cleaning')],['packing',L('Bagages','Packing')],['book',L('Carnet','House book')],['budget','Budget']];
+const SUBS=()=>[['cleaning',L('Ménage','Cleaning')],['inventory',L('Inventaire','Inventory')],['packing',L('Bagages','Packing')],['book',L('Carnet','House book')],['budget','Budget']];
 const ALIAS={calendar:'week',recipes:'meals',notes:'book'};
 const view=()=>{let h=location.hash.slice(1);h=ALIAS[h]||h;return R[h]?h:'today'};
 const isSub=v=>SUBS().some(x=>x[0]===v);
@@ -521,20 +522,22 @@ R.meals=()=>{
 R.groceries=()=>{
   const ls=glists();if(!ls.some(l=>l.id===ui.gl))ui.gl='';const open=openGro(ui.gl),got=S.groceries.filter(g=>g.done&&listOf(g)===ui.gl);
   const row=g=>`<div class="it${g.done?' on':''}">${ck('gro-toggle',did(g.id),g.done,'',g.name)}<button type="button" class="gr" data-act="gro-form" ${did(g.id)}>${esc(g.name)}${g.from?`<small>${esc(g.from)}</small>`:''}</button></div>`;
+  const lw=S.inventory.filter(x=>isLow(x)&&!onList(x));
   const st=ui.gl?[]:(home().staples||[]).filter(s=>!open.some(g=>norm(g.name)===norm(s)));
   const by=AISLES.map(a=>[a,open.filter(g=>(AISLES.includes(g.aisle)?g.aisle:'Other')===a).sort((x,y)=>String(x.name).localeCompare(String(y.name)))]).filter(x=>x[1].length);
   return pageT(L('Épicerie','Groceries'),`<span class="muted">${L(`${open.length} à acheter`,`${open.length} to buy`)}</span>${more('groceries')}`)
   +`<div class="chips">${ls.map(l=>{const n=openGro(l.id).length;return`<button class="chip" data-act="gl" data-k="${esc(l.id)}" aria-pressed="${ui.gl===l.id}">${esc(l.name)}${n?' '+n:''}</button>`}).join('')}<button class="chip" data-act="list-form">+ ${L('Liste','List')}</button></div>
   <form class="add" data-form="gro"><input class="inp" id="groN" name="n" autocomplete="off" enterkeyhint="done" placeholder="${L('Ajouter : lait, 2 citrons…','Add: milk, 2 lemons…')}" aria-label="${L('Ajouter un article','Add an item')}"><button class="btn pri">${L('Ajouter','Add')}</button></form>
+  ${lw.length?`<section class="sec"><h2>${L('Presque fini à la maison','Running low at home')}</h2><div class="chips">${lw.map(x=>`<button class="chip" data-act="inv-buy" ${did(x.id)}>+ ${esc(invT(x))}</button>`).join('')}</div></section>`:''}
   ${st.length?`<section class="sec"><details data-keep="staples" open><summary><h2>${L('On en a encore ?','Still have some?')}<span class="pm"></span></h2></summary><div class="chips">${st.map(s=>`<button class="chip" data-act="staple" data-n="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div></details></section>`:''}
   ${by.map(([a,l])=>`<section class="sec"><h2>${esc(aisleL(a))}</h2><div class="list">${l.map(row).join('')}</div></section>`).join('')||`<p class="muted">${L('Rien à acheter sur cette liste.','Nothing to buy on this list.')}</p>`}
   ${got.length?`<section><details class="list" data-keep="cart"><summary class="it"><span class="gr">${L('Dans le panier','In the cart')} (${got.length})</span><span class="pm"></span></summary>${got.map(row).join('')}<div class="it"><button class="btn sm" data-act="gro-clear">${L('Vider le panier','Empty the cart')}</button></div></details></section>`:''}`};
 
 /* ---------- Home ---------- */
 R.home=()=>{
-  const c=choresToday().filter(x=>!choreDone(x)).length,e=houseItems().filter(x=>!x.body).length,tr=tripInfo(),pk=S.packing.length;
+  const c=choresToday().filter(x=>!choreDone(x)).length,e=houseItems().filter(x=>!x.body).length,tr=tripInfo(),pk=S.packing.length,low=S.inventory.filter(isLow).length;
   const b=(k,t,s)=>`<a class="hb" href="#${k}"><span class="ic">${ic(k)}</span><span><h3>${esc(t)}</h3><span class="muted small">${esc(s)}</span></span></a>`;
-  return pageT(L('Maison','Home'))+`<div class="hub">${b('cleaning',L('Ménage','Cleaning'),c?L(`${c} aujourd’hui`,`${c} today`):L('Fini pour aujourd’hui','Done for today'))}${b('packing',L('Bagages','Packing'),[tr.trip,tripOver()?L('terminé','finished'):pk?`${S.packing.filter(x=>x.done).length} / ${pk}`:''].filter(Boolean).join(', ')||L('Listes de voyage','Trip lists'))}${b('book',L('Carnet de la maison','House book'),L('Contacts, contrats, notes','Contacts, contracts, notes')+(e?' · '+L(`${e} à remplir`,`${e} to fill in`):''))}${b('budget','Budget',L('Le résumé de Jackie','Jackie’s summary'))}</div>
+  return pageT(L('Maison','Home'))+`<div class="hub">${b('cleaning',L('Ménage','Cleaning'),c?L(`${c} aujourd’hui`,`${c} today`):L('Fini pour aujourd’hui','Done for today'))}${b('inventory',L('Inventaire','Inventory'),S.inventory.length?(low?L(`${low} à racheter bientôt`,`${low} to buy soon`):L(`${S.inventory.length} articles, tout est beau`,`${S.inventory.length} items, all good`)):L('Ce qu’il y a dans la maison','What’s in the house'))}${b('packing',L('Bagages','Packing'),[tr.trip,tripOver()?L('terminé','finished'):pk?`${S.packing.filter(x=>x.done).length} / ${pk}`:''].filter(Boolean).join(', ')||L('Listes de voyage','Trip lists'))}${b('book',L('Carnet de la maison','House book'),L('Contacts, contrats, notes','Contacts, contracts, notes')+(e?' · '+L(`${e} à remplir`,`${e} to fill in`):''))}${b('budget','Budget',L('Le résumé de Jackie','Jackie’s summary'))}</div>
   <section class="sec"><h2>${L('Cet appareil','This device')}</h2><div class="col" style="gap:12px">${langSeg()}${segH('theme',theme(),[['',L('Auto','Auto')],['light',L('Clair','Light')],['dark',L('Sombre','Dark')]],L('Couleurs','Colours'))}<button class="link" data-act="settings">${L('Réglages, sauvegarde et connexion','Settings, backup and sign-in')}</button></div></section>`};
 
 /* ---------- Cleaning ---------- */
@@ -563,6 +566,17 @@ R.cleaning=()=>{
     +(yr.length?`<section class="sec"><h2>${L('Chaque semaine, en saison','Every week, in season')}</h2><div class="list">${yr.map(c=>planRow(c,span(c))).join('')}</div></section>`:'')||`<p class="muted">${L('Rien pour l’instant.','Nothing yet.')}</p>`}
   return back()+pageT(L('Ménage','Cleaning'),more('cleaning'))+segH('cr',ui.cr,[['w',L('Semaine','Week')],['m',L('Mois','Month')],['s',L('Saisons','Seasons')],['p',L('Partage','Split')]],L('Vue','View'))+b
   +`<button class="btn" data-act="chore-form">+ ${L('Tâche ménagère','Chore')}</button>${paused.length?`<details class="list" data-keep="paused"><summary class="it"><span class="gr">${L('En pause','Paused')} (${paused.length})</span><span class="pm"></span></summary>${paused.map(c=>`<div class="it"><span class="gr">${esc(choreT(c))}</span><button class="btn sm" data-act="chore-on" ${did(c.id)}>${L('Reprendre','Resume')}</button></div>`).join('')}</details>`:''}`};
+
+/* ---------- Inventory: what's in the house; at `low` or under, it's offered to the grocery list ---------- */
+const invT=x=>lang==='fr'&&x.nameFr||x.name,unitL=x=>lang==='fr'&&x.unitFr||x.unit||'';
+const isLow=x=>(+x.qty||0)<=(+x.low||0);
+const onList=x=>S.groceries.some(g=>!g.done&&[norm(x.name),norm(x.nameFr||x.name)].includes(norm(g.name)));
+const invRow=x=>{const n=invT(x),q=+x.qty||0;return`<div class="it inv"><button type="button" class="gr" data-act="inv-form" ${did(x.id)}>${esc(n)}<small>${esc([x.place,x.on?L('compté le ','counted ')+F(x.on,{day:'numeric',month:'short'}):''].filter(Boolean).join(' · '))}</small></button><div class="step" role="group" aria-label="${esc(n)}"><button type="button" data-act="inv-step" ${did(x.id)} data-n="-1" aria-label="${L('Un de moins','One less')}"${q?'':' disabled'}>−</button><span><b>${q}</b><small>${esc(unitL(x))}</small></span><button type="button" data-act="inv-step" ${did(x.id)} data-n="1" aria-label="${L('Un de plus','One more')}">+</button></div></div>`};
+R.inventory=()=>{const all=S.inventory.slice().sort((a,b)=>invT(a).localeCompare(invT(b))),low=all.filter(isLow);
+  return back()+pageT(L('Inventaire','Inventory'))
+  +(low.length?`<section class="sec"><h2>${L('À racheter bientôt','To buy soon')}</h2><div class="list">${low.map(x=>`<div class="it"><span class="gr">${esc(invT(x))}<small>${L('Il en reste ','Left: ')}${+x.qty||0} ${esc(unitL(x))}</small></span>${onList(x)?`<span class="muted small">${L('Sur la liste','On the list')}</span>`:`<button type="button" class="btn sm" data-act="inv-buy" ${did(x.id)}>+ ${L('Épicerie','Groceries')}</button>`}</div>`).join('')}</div></section>`:'')
+  +(all.length?AISLES.map(a=>[a,all.filter(x=>(AISLES.includes(x.aisle)?x.aisle:'Other')===a)]).filter(x=>x[1].length).map(([a,l])=>`<section class="sec"><h2>${esc(aisleL(a))}</h2><div class="list">${l.map(invRow).join('')}</div></section>`).join(''):`<p class="muted">${L('Ajoute ce que tu gardes en réserve. L’app te dira quand il est temps d’en racheter.','Add what you keep in stock. The app will tell you when it’s time to buy more.')}</p>`)
+  +`<button class="btn" data-act="inv-form">+ ${L('Article','Item')}</button>`};
 
 /* ---------- Packing ---------- */
 const PACK_DEF=['Cath','Con','Dogs','House and Car','Important'];
@@ -688,6 +702,14 @@ function houseForm(id,sec){
   {save:fd=>{const ti=need(fd,'title',L('Donne un titre à la fiche.','Give the entry a title.'));if(!ti)return false;put('house',id||uid(),{...x,sec:val(fd,'sec'),title:ti,body:val(fd,'body')});saved()},
    remove:id?removed(L('Fiche enlevée','Entry removed'),()=>HDEF().some(h=>h[0]===id)?put('house',id,{gone:true}):del('house',id)):null});
   if(id&&!('ontouchstart'in window))$('#dlgForm').elements.body.focus();
+}
+function invForm(id){
+  const x=id?S.inventory.find(y=>y.id===id):{qty:1,low:1,aisle:'Household'};if(!x)return;const num=(fd,k)=>Math.max(0,parseInt(val(fd,k))||0);
+  openDlg(id?invT(x):L('Ajouter à l’inventaire','Add to the inventory'),`${fld(L('Quoi','What'),`<input name="name" value="${esc(id?invT(x):'')}">`)}<div class="f2">${fld(L('Combien il en reste','How many are left'),`<input name="qty" inputmode="numeric" value="${esc(x.qty??'')}">`)}${fld(L('Compté en','Counted in'),`<input name="unit" value="${esc(unitL(x))}" placeholder="${L('rouleaux, boîtes…','rolls, boxes…')}">`)}</div>
+  ${fld(L('En racheter quand il en reste','Buy more when this many are left'),`<input name="low" inputmode="numeric" value="${esc(x.low??'')}">`)}<div class="f2">${fld(L('Rayon','Aisle'),`<select name="aisle">${AISLES.map(a=>opt(a,aisleL(a),x.aisle||'Other')).join('')}</select>`)}${fld(L('Rangé où (facultatif)','Kept where (optional)'),`<input name="place" value="${esc(x.place||'')}">`)}</div>`,
+  {save:fd=>{const n=need(fd,'name',L('Écris le nom de l’article.','Write the item’s name.'));if(!n)return false;const u=val(fd,'unit'),fn=lang==='fr'&&id&&x.nameFr,fu=lang==='fr'&&id&&x.unitFr;
+    put('inventory',id||uid(),{...x,name:fn?x.name:n,nameFr:fn?n:x.nameFr||'',unit:fu?x.unit:u,unitFr:fu?u:x.unitFr||'',qty:num(fd,'qty'),low:num(fd,'low'),aisle:val(fd,'aisle'),place:val(fd,'place'),on:today()});saved()},
+   remove:id?removed(L('Enlevé de l’inventaire','Removed from the inventory'),()=>del('inventory',id)):null});
 }
 function groForm(id){
   const g=S.groceries.find(x=>x.id===id);if(!g)return;
@@ -919,6 +941,8 @@ const A={
   'chore-who':d=>{const c=S.chores.find(x=>x.id===d.id);if(!c)return;const o=[...humans().map(p=>p.k),'both','rotate'],n=o[(o.indexOf(c.who)+1)%o.length];undoable(choreT(c)+' : '+P(n).name,()=>put('chores',c.id,{...c,who:n}))},
   'chore-on':d=>{const c=S.chores.find(x=>x.id===d.id);if(c)undoable(L('De retour dans le ménage','Back in the rota'),()=>put('chores',c.id,{...c,off:false}))},
   'gro-toggle':d=>{const g=S.groceries.find(x=>x.id===d.id);if(g)undoable(g.done?L('Remis sur la liste','Back on the list'):L('Dans le panier','In the cart'),()=>put('groceries',g.id,{...g,done:!g.done}))},
+  'inv-form':d=>invForm(d.id),'inv-step':d=>{const x=S.inventory.find(y=>y.id===d.id);if(x)put('inventory',x.id,{...x,qty:Math.max(0,(+x.qty||0)+Number(d.n)),on:today()})},
+  'inv-buy':d=>{const x=S.inventory.find(y=>y.id===d.id);if(!x||onList(x))return;const l=x.aisle==='Household'&&glists()[1],n=invT(x);undoable(L('Ajouté : ','Added: ')+n+(l?' ('+l.name+')':''),()=>put('groceries',uid(),{name:n,aisle:x.aisle||'Other',done:false,by:me(),at:Date.now(),list:l?l.id:''}))},
   'gro-form':d=>groForm(d.id),'list-form':()=>listForm(),'list-edit':()=>listForm(ui.gl),
   'gro-clear':()=>undoable(L('Panier vidé','Cart emptied'),()=>S.groceries.filter(g=>g.done&&listOf(g)===ui.gl).forEach(g=>del('groceries',g.id))),
   staple:d=>undoable(L('Ajouté : ','Added: ')+d.n,()=>addGro(d.n,'')),
