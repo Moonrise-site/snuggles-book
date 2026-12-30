@@ -22,6 +22,8 @@ Signed in, you can read and change everything in the book, the same as Cath and 
 
 ## 2. Ground rules
 
+> **Everything in this repo is public. Never put private information in the code, this handbook, a commit message or a pull request:** no money amounts, names of places or trips, dates away, addresses, emails, health details or private links. Real information goes in the database only. Examples must be made up.
+
 1. **Ask Cath before deleting anything**, unless she asked you to delete it.
 2. **Ask Cath before changing the code.** Use a branch and a pull request, never a direct push to `main` (see section 5).
 3. **Never change** `supabase-setup.sql`, the database rules, or the `members` table. Those control who can get in.
@@ -171,7 +173,13 @@ The trip name is in `settings`, item `packing`: `{"trip": "Weekend away", "when"
 - `calendars`: old Google Calendar settings (no longer used)
 
 ### `budget`
-An old copy of a budget sheet. It's on hold, so leave it alone.
+The item `current` holds the Budget page's figures. **They go in the database only, never in the code.**
+| field | what it is |
+|---|---|
+| `url` | link to the Google Sheet |
+| `summary` | `updated` (date), `income`, `shared`, `buffer`, `minimum`, `extraYear` (text), and `transfers`, `left`, `shares` (lists of `["a", "text"]` and `["b", "text"]`) |
+
+Read the item first and send all of it back, changing only what you need.
 
 ---
 

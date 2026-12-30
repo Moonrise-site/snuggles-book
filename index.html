@@ -134,7 +134,7 @@ input[type=checkbox]{width:19px;height:19px;accent-color:#3E5F7D;flex:none;margi
 .brow:last-child{border-bottom:0}
 .brow .bl{display:flex;flex-direction:column;gap:1px;min-width:0}
 .brow .bl small{font-size:13px;color:var(--muted);line-height:1.4}
-.brow .bv{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.brow .bv{font-variant-numeric:tabular-nums;font-weight:500;text-align:right}
 .brow.tot .bl>span,.brow.tot .bv{font-weight:700}
 .brow.tot .bv{color:var(--acc-ink)}
 .brow .bv.neg{color:var(--muted);font-weight:400}
@@ -683,51 +683,40 @@ R.cleaning=()=>{
   ${rows.map(([rm,l])=>`<tr class="room"><td colspan="6">${esc(rm)}</td></tr>`+l.map(c=>{const w=choreWho(c);return`<tr><td><button class="link" style="color:var(--ink);font-weight:500" data-act="chore-form" data-id="${esc(c.id)}">${esc(c.title)}</button></td><td class="hide-s muted">${esc((EVERY.find(e=>e[0]==c.every)||[0,c.every+' days'])[1])}</td><td><span style="display:inline-flex;gap:6px;align-items:center"><span class="sw" style="background:${esc(P(w).color)}"></span>${esc(P(w).name)}</span>${c.who==='rotate'?'<span class="muted small"> · their turn, then it rotates</span>':''}</td><td class="hide-s muted small">${c.last?esc(F(c.last,{day:'numeric',month:'short'}))+(c.lastBy?' · '+esc(P(c.lastBy).name):''):'Never'}</td><td>${duePill(c)}</td><td style="text-align:right"><button class="btn sm" data-act="chore-done" data-id="${esc(c.id)}">Done</button></td></tr>`}).join('')).join('')}
   </tbody></table></div>`:'<p class="empty">Add the jobs that keep the house running, and how often they need doing.</p>'}
   <p class="muted small">“Done” records today and the person set for this device (${esc(P(me()).name)}). Rotating chores pass to the next person.</p>`};
-/* ---------- budget (read-only copy of the Google Sheet, filled by the hourly sync) ---------- */
-const capsHead=/^[A-ZÀ-ÖØ-Ý&]{3,}(\s|$)/;
-const sentence=t=>{t=t.toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1)};
-function budgetParse(rows){
-  const out={title:'',intro:'',secs:[]};let cur=null,notes=false;
-  const sec=(title,note)=>{const[h,...r]=title.split(' — ');cur={title:capsHead.test(h)?sentence(h):h,sub:r.join(' — '),note,items:[]};out.secs.push(cur)};
-  (Array.isArray(rows)?rows:[]).forEach((r,i)=>{
-    const a=String(r&&r.a||'').trim(),b=String(r&&r.b||'').trim(),c=String(r&&r.c||'').trim();
-    if(!a&&!b&&!c)return;
-    if(i===0&&!out.title){out.title=a;out.intro=c;return}
-    if(!b&&capsHead.test(a)){sec(a,c);notes=/^NOTES/.test(a);return}
-    if(!cur)sec('Budget','');
-    if(!b){cur.items.push(notes||a.length>90?{t:'text',a}:{t:'sub',a,c});return}
-    cur.items.push({t:'row',a,b,c});
-  });
-  return out;
-}
-const isTotal=a=>!/^check/i.test(a)&&/total|^left (to spend|over)|^household net income|fair share \(total\)/i.test(a);
-function budgetPerson(label){const l=label.toLowerCase();return people().find(p=>l.startsWith(p.name.toLowerCase()))}
+/* ---------- budget (big lines only; full detail lives in the Google Sheet) ---------- */
+/* PRIVATE NUMBERS NEVER GO IN THIS FILE: the code is public.
+   The figures live in the database, in the budget/current doc: `summary` and `url`. */
 R.budget=()=>{
-  const d=S.budget.find(x=>x.id==='current');
-  const url=d&&/^https:\/\/docs\.google\.com\//.test(d.url||'')?d.url:'';
-  const edit=url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Edit in Google Sheets</a>`:'';
-  if(!d||!Array.isArray(d.rows)||!d.rows.length)return`<div class="head"><div><span class="eyebrow">From your Google Sheet</span><h1>Budget</h1></div><div class="acts">${edit}</div></div>
-    <p class="empty">The budget shows up here after the next sync with your Google Sheet.</p>`;
-  const b=budgetParse(d.rows),all=b.secs.flatMap(s=>s.items.filter(x=>x.t==='row').map(x=>({...x,sec:s.title})));
-  const find=re=>all.find(x=>re.test(x.a));
-  const inc=find(/^household net income/i),tot=find(/^shared total/i);
-  const per=all.filter(x=>/transfer per pay/i.test(x.a)),left=all.filter(x=>/^left (to spend|over)$/i.test(x.a));
-  const who=(x,name)=>{name=name.split(' — ')[0];const p=budgetPerson(name)||{};return`<div class="pp"><span style="display:inline-flex;gap:8px;align-items:center"><span class="sw" style="background:${esc(p.color||'#9AA3AD')}"></span>${esc(p.name||name)}</span><b>${esc(x.b)}</b></div>`};
-  let [t1,...t2]=(b.title||'Budget').split(' — ');if(capsHead.test(t1))t1=sentence(t1);
-  const when=d.syncedAt?new Date(d.syncedAt):null;
-  const hero=[
-    inc&&`<div class="card"><span class="eyebrow">Coming in each month</span><span class="big">${esc(inc.b)}</span><span class="muted small">Both of you, after tax</span></div>`,
-    tot&&`<div class="card"><span class="eyebrow">Shared costs each month</span><span class="big">${esc(tot.b)}</span><span class="muted small">Mortgage, bills, food, set-asides</span></div>`,
-    per.length&&`<div class="card"><span class="eyebrow">Into the joint account, each pay</span>${per.map(x=>who(x,x.a)).join('')}</div>`,
-    left.length&&`<div class="card"><span class="eyebrow">Yours to spend, normal month</span>${left.map(x=>who(x,x.sec)).join('')}</div>`
-  ].filter(Boolean).join('');
-  const item=x=>x.t==='text'?`<p class="btext">${esc(x.a)}</p>`:x.t==='sub'?`<div class="bsub">${esc(x.a)}${x.c?`<small>${esc(x.c)}</small>`:''}</div>`
-    :`<div class="brow${isTotal(x.a)?' tot':''}"><span class="bl"><span>${esc(x.a)}</span>${x.c?`<small>${esc(x.c)}</small>`:''}</span><span class="bv${/^[-−]/.test(x.b)?' neg':''}">${esc(x.b)}</span></div>`;
-  const secs=b.secs.filter(s=>s.items.length).map(s=>`<section class="bsec card"><h2>${esc(s.title)}${s.sub||s.note?`<small>${esc([s.sub,s.note].filter(Boolean).join(' · '))}</small>`:''}</h2>${s.items.map(item).join('')}</section>`).join('');
-  return`<div class="head"><div><span class="eyebrow">From your Google Sheet${when&&!isNaN(when)?' · updated '+esc(when.toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</span><h1>${esc(t1)}${t2.length?` <em>${esc(t2.join(' — '))}</em>`:''}</h1>${b.intro?`<p class="muted">${esc(b.intro)}</p>`:''}</div><div class="acts">${edit}</div></div>
-  ${hero?`<div class="bhero">${hero}</div>`:''}
-  <div class="bud">${secs}</div>
-  <p class="muted small">This page is read-only. Change the budget in Google Sheets; it updates here at the next hourly sync.</p>`};
+  const d=S.budget.find(x=>x.id==='current')||{};
+  const s=d.summary||{},url=/^https:\/\/docs\.google\.com\//.test(d.url||'')?d.url:'';
+  if(!s.income)return`<div class="head"><div><h1>Budget</h1></div>${url?`<div class="acts"><a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">Open the full budget</a></div>`:''}</div>
+  <p class="empty">The summary isn’t in the book yet. Its numbers are kept in your private data, never in the app’s code.</p>`;
+  const pp=([k,v])=>{const p=P(k);return`<div class="pp"><span style="display:inline-flex;gap:8px;align-items:center"><span class="sw" style="background:${esc(p.color)}"></span>${esc(p.name)}</span><b>${esc(v)}</b></div>`};
+  const shareTxt=(s.shares||[]).map(([k,v])=>`${esc(P(k).name)} ${esc(v)}`).join(' · ');
+  const transferTxt=(s.transfers||[]).map(([k,v])=>`${esc(P(k).name)} ${esc(v)}`).join(', ');
+  const when=s.updated?F(s.updated,{day:'numeric',month:'short',year:'numeric'}):'';
+  return`<div class="head"><div><span class="eyebrow">The big lines${when?' · summary updated '+esc(when):''}</span><h1>Budget</h1>
+    <p class="muted">The full detail lives in Google Sheets. This page is the reminder version.</p></div>
+    ${url?`<div class="acts"><a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">Open the full budget</a></div>`:''}</div>
+  <div class="bhero">
+    <div class="card"><span class="eyebrow">Coming in each month</span><span class="big">${esc(s.income)}</span><span class="muted small">Both of you, after tax</span></div>
+    <div class="card"><span class="eyebrow">Shared costs each month</span><span class="big">${esc(s.shared)}</span><span class="muted small">Mortgage, bills, food, set-asides</span></div>
+    <div class="card"><span class="eyebrow">Into the joint account, each pay</span>${(s.transfers||[]).map(pp).join('')}<span class="muted small">Every pay, including the 3rd one</span></div>
+    <div class="card"><span class="eyebrow">Yours to spend, normal month</span>${(s.left||[]).map(pp).join('')}<span class="muted small">After joint transfers and personal bills</span></div>
+  </div>
+  <div class="bud" style="margin-top:14px">
+    <section class="bsec card"><h2>How we split it</h2>
+      <div class="brow"><span class="bl"><span>Mortgage</span></span><span class="bv">50 / 50</span></div>
+      <div class="brow"><span class="bl"><span>Everything else, by net income</span></span><span class="bv">${shareTxt}</span></div>
+      <div class="brow"><span class="bl"><span>Buffer into the joint account</span></span><span class="bv">${esc(s.buffer)} each, monthly</span></div>
+      <div class="brow"><span class="bl"><span>Minimum balance kept in joint</span></span><span class="bv">${esc(s.minimum)}</span></div>
+    </section>
+    <section class="bsec card"><h2>3-pay months</h2>
+      <p class="btext">Twice a year there's a 3rd pay, and <b>we each put a full 3rd transfer into the joint account</b>, the same amount as every other pay: ${transferTxt}. The first two transfers already cover the month's bills, so that whole 3rd payment is extra. It builds up to <b>${esc(s.extraYear)} a year</b>, headed to the project fund.</p>
+    </section>
+  </div>
+  ${url?`<p style="margin-top:6px"><a class="btn pri" style="width:100%;justify-content:center;min-height:52px;font-size:16px" href="${esc(url)}" target="_blank" rel="noopener">Open the full budget in Google Sheets</a></p>`:''}
+  <p class="muted small">Read-only summary. Changes happen in Google Sheets; Jackie refreshes this page when the budget changes.</p>`};
 R.notes=()=>{
   const l=[...S.notes].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(a.title||'').localeCompare(b.title||''));
   return`<div class="head"><div><span class="eyebrow">Wi-Fi, bin days, manuals, plumber’s number</span><h1>Home notes</h1></div><div class="acts"><button class="btn pri" data-act="note-form">Add note</button></div></div>
