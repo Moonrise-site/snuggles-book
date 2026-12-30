@@ -156,11 +156,12 @@ Each chore has a rhythm instead of a countdown. A missed week isn't carried over
 |---|---|---|
 | `title` / `titleFr` | `"Floors"` / `"Planchers"` | English and French names |
 | `note` / `noteFr` | `"Sinks and mirrors"` | optional detail |
-| `rhythm` | `"w"` | `d` every day, `w` every week, `m` every month, `s` once a season |
+| `rhythm` | `"w"` | `d` every day, `w` every week, `m` every month, `s` once a season, `n` as needed with the weather (shown, never ticked) |
+| `from` / `to` | `5` / `10` | optional, weekly chores: only from this month to that one (1 to 12) |
 | `dow` | `5` | weekly chores: the day, Monday = 0 to Sunday = 6 |
-| `season` | `"spring"` | seasonal chores; copy the value from an existing one |
-| `min` | `20` | minutes, used for the "who does what" bar |
-| `who` | `"a"` | a key, `"both"`, or empty |
+| `season` | `"spring"` | `s` and `n` chores: `spring`, `summer`, `fall` or `winter` |
+| `min` | `20` | minutes, used for the Split tab; keep it realistic |
+| `who` | `"a"` | a key, `"both"`, `"rotate"` (the other person after `lastBy`), or empty |
 | `last` / `lastBy` | `"2027-02-08"` / `"a"` | last done, and by whom |
 | `prev` / `prevBy` | | the time before, so a tick can be undone |
 | `off` | `true` | paused: kept, but not shown in the week |

@@ -196,7 +196,7 @@ const AISLES=['Fruit and veg','Meat and fish','Dairy and eggs','Bakery','Pantry'
 const AISLE_FR=['Fruits et légumes','Viande et poisson','Produits laitiers et œufs','Boulangerie','Garde-manger','Surgelés','Boissons','Maison','Autre'];
 const aisleL=a=>L(AISLE_FR[AISLES.indexOf(a)]||a,a);
 const REPEAT=()=>[['none',L('Ne se répète pas','Does not repeat')],['weekly',L('Chaque semaine','Every week')],['fortnightly',L('Aux 2 semaines','Every 2 weeks')],['monthly',L('Chaque mois','Every month')],['yearly',L('Chaque année','Every year')]];
-const RHYTHM=()=>[['d',L('Chaque jour','Every day')],['w',L('Chaque semaine','Every week')],['m',L('Chaque mois','Every month')],['s',L('Une fois par an, avec la saison','Once a year, with the season')]];
+const RHYTHM=()=>[['d',L('Chaque jour','Every day')],['w',L('Chaque semaine','Every week')],['m',L('Chaque mois','Every month')],['s',L('Une fois par an, avec la saison','Once a year, with the season')],['n',L('Au besoin, selon la météo','As needed, with the weather')]];
 const SEASONS=()=>[['spring',L('Printemps','Spring')],['summer',L('Été','Summer')],['fall',L('Automne','Fall')],['winter',L('Hiver','Winter')]];
 const AISLE_RX=[[0,/jus d[eu] (citron|lime)|(lemon|lime) juice/],[5,/surgel|congel|frozen|ice cream|creme glacee/],[4,/sauce|vinegar|vinaigre|\boil\b|huile|powder|poudre|canned|conserve|broth|bouillon|dried|sech|peanut|arachide|coconut|coco\b|black pepper|poivre|miso|\brice\b|\briz\b|pasta|\bpates\b|noodle|nouille|flour|farine|sugar|sucre|honey|miel|oats?\b|avoine|cereal|\bbars?\b|barre|chocolat|spice|epice|\bsalt\b|\bsel\b|beans|pois chiche|chickpea|lentil|soy|soja/],[7,/bin bag|garbage|sac.*(poubelle|ordure)|toilet|papier|paper towel|essuie|kitchen roll|soap|savon|detergent|lessive|bleach|javel|sponge|eponge|\bfoil\b|cling|batter|\bpiles?\b|bulb|ampoule|dishwasher|lave-vaisselle|shampo|toothpaste|dentifrice|tissue|mouchoir/],[1,/chicken|poulet|beef|boeuf|pork|\bporc|lamb|agneau|minced|\bhache|bacon|sausage|saucisse|\bfish|poisson|salmon|saumon|\bcod\b|morue|prawn|shrimp|crevette|\bham\b|jambon|turkey|dinde|chorizo|tuna|thon\b|orignal|pepperoni/],[3,/bread|\bpains?\b|loaf|\bbuns?\b|\brolls?\b|\bwraps?\b|bagel|croissant|pitta|pita\b|naan|tortilla|baguette|crouton/],[2,/\bmilk|\blait\b|cheese|fromage|parmesan|cheddar|butter|beurre|yog|cream|\bcreme|\beggs?\b|\boeufs?\b|feta|mozzarella|cottage/],[6,/juice|\bjus\b|coffee|\bcafe\b|\btea\b|\bthe\b|sparkling|eau petill|\bwine|\bvin\b|\bbeer|biere|\bcola\b|kombucha|liqueur/],[0,/apple|pomme|banan|lemon|citron|\blimes?\b|orange|onion|oignon|garlic|\bail\b|potato|patate|carrot|carotte|tomat|lettuce|laitue|salad|spinach|epinard|pepper|poivron|zucchini|courgette|mushroom|champignon|herb|parsley|persil|coriand|cilantro|basil|ginger|gingembre|berr(y|ies)|fraise|bleuet|framboise|grape|raisin|avoca|cucumber|concombre|celery|celeri|shallot|echalot|chive|ciboulette|scallion|kale|bok choy|radis|edamame|leek|poireau|broccoli|brocoli|cabbage|\bchou|tofu|mang[ou]|\bfruits?\b|legume|\bveg|beet|betterave|\bcorn\b|\bmais\b|squash|courge/]];
 const guessAisle=n=>{const x=norm(n);for(const[i,rx]of AISLE_RX)if(rx.test(x))return AISLES[i];return'Other'};
@@ -213,7 +213,7 @@ const setting=id=>S.settings.find(x=>x.id===id)||{};
 const home=()=>setting('home');
 const people=()=>{const p=home().people;return Array.isArray(p)&&p.length?p:DEF_PEOPLE};
 const shared=()=>home().shared||SHARED_DEF;
-const P=k=>k==='both'?{k,name:L('Ensemble','Together'),color:shared()}:people().find(p=>p.k===k)||{k:'',name:L('À décider','Anyone'),color:'#9AA3AD'};
+const P=k=>k==='both'?{k,name:L('Ensemble','Together'),color:shared()}:k==='rotate'?{k,name:L('Chacun son tour','Take turns'),color:shared()}:people().find(p=>p.k===k)||{k:'',name:L('À décider','Anyone'),color:'#9AA3AD'};
 const real=()=>{const r=people().filter(p=>!p.tag);return r.length?r:people()};
 const humans=()=>{const h=real().filter(p=>!p.agent);return h.length?h:real()};
 const me=()=>real().some(p=>p.k===ui.me)?ui.me:real()[0].k;
@@ -362,15 +362,23 @@ const whoColor=e=>{const w=whoList(e);return w.length===1?P(w[0]).color:shared()
 const whoName=e=>{const w=whoList(e),h=humans();if(!w.length||h.every(p=>w.includes(p.k)))return[L('Ensemble','Together'),...w.filter(k=>!h.some(p=>p.k===k)).map(k=>P(k).name)].join(' + ');return w.map(k=>P(k).name).join(' + ')};
 const evFor=(e,k)=>!k||!whoList(e).length||whoList(e).includes(k);
 const mine=(w,k)=>!k||!w||w==='both'||w===k||!!P(w).tag;
-/* chores: a rhythm (d, w, m, s) instead of a countdown, so a missed week never piles up */
+/* chores: a rhythm (d, w, m, s, or n = as needed, never ticked) instead of a countdown, so a missed week never piles up */
 const rhythm=c=>c.rhythm||(Number(c.every)<=2?'d':Number(c.every)<=14||!c.every?'w':Number(c.every)<=45?'m':'s');
 const choreDay=c=>Number.isInteger(c.dow)?c.dow:c.last?wd(c.last):5;
 const season=(d=today())=>['winter','winter','spring','spring','spring','summer','summer','summer','fall','fall','fall','winter'][+d.slice(5,7)-1];
 const seasonStart=(d=today())=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m<3?`${y-1}-12-01`:`${y}-${pad(m-m%3)}-01`};
-const choreDone=c=>{const t=today(),l=c.last||'',r=rhythm(c);return r==='d'?l===t:r==='w'?l>=monday(t):r==='m'?l.slice(0,7)===t.slice(0,7):(c.season||'spring')===season()&&l>=seasonStart()};
-const choreWho=c=>{if(c.who!=='rotate')return c.who||'';const ks=humans().map(p=>p.k);return ks[(ks.indexOf(c.lastBy)+1)%ks.length]};
+const choreDone=c=>{const t=today(),l=c.last||'',r=rhythm(c);return r==='d'?l===t:r==='w'?l>=monday(t):r==='m'?l.slice(0,7)===t.slice(0,7):r==='n'?false:(c.season||'spring')===season()&&l>=seasonStart()};
+/* taking turns: whoever ticked it, then the other person's turn next time */
+const choreWho=c=>{if(c.who!=='rotate')return c.who||'';if(choreDone(c)&&c.lastBy)return c.lastBy;const ks=humans().map(p=>p.k);return ks[(ks.indexOf(c.lastBy)+1)%ks.length]};
 const choreT=c=>lang==='fr'&&c.titleFr||c.title,choreN=c=>lang==='fr'&&c.noteFr||c.note||'';
-const chores=r=>S.chores.filter(c=>!c.off&&(!r||rhythm(c)===r)).sort((a,b)=>choreDay(a)-choreDay(b)||String(a.title).localeCompare(String(b.title)));
+/* a weekly chore can run only part of the year: from and to are months, 1 to 12 */
+const inYear=(c,m=+today().slice(5,7))=>!(c.from&&c.to)||rhythm(c)!=='w'||(c.from<=c.to?m>=c.from&&m<=c.to:m>=c.from||m<=c.to);
+const span=c=>{const n=m=>F(`2024-${pad(m)}-01`,{month:'long'});return c.from===c.to?n(c.from):n(c.from)+L(' à ',' to ')+n(c.to)};
+/* estimated minutes in an average week, for one person */
+const perWeek=c=>(+c.min||0)*({d:7,w:1,m:12/52}[rhythm(c)]||0);
+const load=k=>S.chores.filter(c=>!c.off&&inYear(c)).reduce((n,c)=>n+(c.who===k?1:c.who==='both'||c.who==='rotate'?.5:0)*perWeek(c),0);
+const hrs=n=>{n=Math.round(n/5)*5;const h=Math.floor(n/60),m=n%60;return h?`${h} h${m?' '+pad(m):''}`:m+' min'};
+const chores=r=>S.chores.filter(c=>!c.off&&(!r||rhythm(c)===r)&&inYear(c)).sort((a,b)=>choreDay(a)-choreDay(b)||String(a.title).localeCompare(String(b.title)));
 const choresToday=()=>[...chores('d'),...chores('w').filter(c=>choreDay(c)===wd(today()))];
 const mealOn=day=>S.meals.find(m=>m.id===day);
 const recipe=id=>S.recipes.find(r=>r.id===id);
@@ -430,7 +438,10 @@ const ck=(act,data,on,color,label)=>`<button type="button" class="ck" data-act="
 const did=(id,d)=>`data-id="${esc(id)}"${d?` data-d="${esc(d)}"`:''}`;
 const whoP=w=>{const p=P(w);return`<span class="wh" style="--c:${esc(p.color)}"><i></i>${esc(p.name)}</span>`};
 const taskRow=(t,extra='')=>`<div class="it${t.done?' on':''}">${ck('task-toggle',did(t.id,t.occ),t.done,t.who?P(t.who).color:shared(),t.title)}<button type="button" class="gr" data-act="edit-task" ${did(t.id)}>${esc(t.title)}${t.time||extra?`<small>${esc([t.time&&hm(t.time),extra].filter(Boolean).join(' · '))}</small>`:''}</button>${t.who?whoP(t.who):''}</div>`;
-const choreRow=(c,tail)=>{const on=choreDone(c),w=choreWho(c);return`<div class="it${on?' on':''}">${ck('chore-toggle',did(c.id),on,P(w).color,choreT(c))}<button type="button" class="gr" data-act="chore-form" ${did(c.id)}>${esc(choreT(c))}<small>${esc([choreN(c),tail||(c.min?c.min+' min':'')].filter(Boolean).join(' · '))}</small></button><button type="button" class="wh" style="--c:${esc(P(w).color)}" data-act="chore-who" ${did(c.id)} aria-label="${esc(choreT(c))} : ${esc(P(w).name)}. ${L('Changer','Change')}"><i></i>${esc(P(w).name)}</button></div>`};
+const whoBtn=(c,w,nm)=>`<button type="button" class="wh" style="--c:${esc(P(w).color)}" data-act="chore-who" ${did(c.id)} aria-label="${esc(choreT(c))} : ${esc(nm)}. ${L('Changer','Change')}"><i></i>${esc(nm)}</button>`;
+/* a chore with no box to tick: the split, and things that depend on the weather */
+const planRow=(c,tail,chip=true)=>`<div class="it"><button type="button" class="gr" data-act="chore-form" ${did(c.id)}>${esc(choreT(c))}${tail?`<small>${esc(tail)}</small>`:''}</button>${chip?whoBtn(c,c.who||'',P(c.who||'').name):''}</div>`;
+const choreRow=(c,tail)=>{const on=choreDone(c),w=choreWho(c);return`<div class="it${on?' on':''}">${ck('chore-toggle',did(c.id),on,P(w).color,choreT(c))}<button type="button" class="gr" data-act="chore-form" ${did(c.id)}>${esc(choreT(c))}<small>${esc([choreN(c),tail||(c.min?c.min+' min':'')].filter(Boolean).join(' · '))}</small></button>${whoBtn(c,w,c.who==='rotate'&&!on?L('Tour de ','')+P(w).name+L('','’s turn'):P(w).name)}</div>`};
 const evRow=(e,sub)=>`<button type="button" class="it" data-act="edit-event" ${did(e.id)}><span class="dot" style="--c:${esc(whoColor(e))}"></span><span class="gr">${esc(e.title)}<small>${esc([sub,e.time?hm(e.time):sub?'':L('Toute la journée','All day'),whoName(e)].filter(Boolean).join(' · '))}</small></span></button>`;
 const back=()=>`<a class="back" href="#home">← ${L('Maison','Home')}</a>`;
 const more=k=>`<button type="button" class="ib" data-act="more" data-k="${k}" aria-label="${L('Autres options','More options')}">⋯</button>`;
@@ -527,17 +538,26 @@ R.home=()=>{
   <section class="sec"><h2>${L('Cet appareil','This device')}</h2><div class="col" style="gap:12px">${langSeg()}${segH('theme',theme(),[['',L('Auto','Auto')],['light',L('Clair','Light')],['dark',L('Sombre','Dark')]],L('Couleurs','Colours'))}<button class="link" data-act="settings">${L('Réglages, sauvegarde et connexion','Settings, backup and sign-in')}</button></div></section>`};
 
 /* ---------- Cleaning ---------- */
+const balance=()=>{const hs=humans().slice(0,2),tot=hs.map(p=>load(p.k));if(hs.length<2||!(tot[0]+tot[1]))return'';
+  return`<section class="sec"><h2>${L('Le partage','The split')}<small>${L('par semaine, environ','a week, roughly')}</small></h2><div class="bal" aria-hidden="true">${hs.map((p,i)=>`<i style="--c:${esc(p.color)};flex:${tot[i]||.01}"></i>`).join('')}</div><p class="small" style="display:flex;justify-content:space-between;margin:8px 0 0">${hs.map((p,i)=>`<span>${esc(p.name)} <b>${hrs(tot[i])}</b></span>`).join('')}</p></section>`};
+const splitView=()=>{const all=S.chores.filter(c=>!c.off),R4=Object.fromEntries([['d',L('Chaque jour','Every day')],['w',L('Chaque semaine','Every week')],['m',L('Chaque mois','Every month')],['s',L('Une fois par an','Once a year')],['n',L('Au besoin','As needed')]]),o='dwmsn',ks=[...humans().map(p=>p.k),'both','rotate',''];
+  const g=ks.map(k=>[k,all.filter(c=>(ks.includes(c.who)?c.who:'')===k).sort((a,b)=>o.indexOf(rhythm(a))-o.indexOf(rhythm(b))||choreT(a).localeCompare(choreT(b)))]).filter(x=>x[1].length);
+  return balance()+`<p class="muted small">${L('Estimé avec les minutes de chaque tâche, à cette période de l’année. Ce qui est fait ensemble ou à tour de rôle compte moitié-moitié. Les tâches au besoin et celles d’une fois par an ne comptent pas.','Estimated from the minutes on each chore, for this time of year. Shared chores and turns count half each. As-needed and once-a-year chores aren’t counted.')}</p>`
+  +g.map(([k,x])=>`<section class="sec"><h2>${esc(k&&P(k).k!=='both'&&k!=='rotate'?L(P(k).name+' s’occupe de',P(k).name+' takes care of'):P(k).name)}<small>${x.length}</small></h2><div class="list">${x.map(c=>planRow(c,[R4[rhythm(c)],rhythm(c)==='w'&&c.from&&c.to?span(c):'','dwm'.includes(rhythm(c))&&+c.min?c.min+' min':''].filter(Boolean).join(' · '))).join('')}</div></section>`).join('')};
 R.cleaning=()=>{
-  const hs=humans().slice(0,2),wk=chores('w'),sum=k=>Math.round(wk.reduce((n,c)=>{const w=choreWho(c),m=+c.min||15;return n+(w===k?m:w==='both'?m/2:0)},0)),paused=S.chores.filter(c=>c.off);let b='';
+  const wk=chores('w'),paused=S.chores.filter(c=>c.off);let b='';
   const t=wd(today());
-  if(ui.cr==='w'){const d=chores('d'),tot=hs.map(p=>sum(p.k));
-    b=`${hs.length>1&&wk.length?`<section class="sec"><h2>${L('Le partage','The split')}<small>${hs.map((p,i)=>`${esc(p.name)} ${tot[i]} min`).join(' · ')}</small></h2><div class="bal" aria-hidden="true">${hs.map((p,i)=>`<i style="--c:${esc(p.color)};flex:${tot[i]||.01}"></i>`).join('')}</div></section>`:''}
+  if(ui.cr==='w'){const d=chores('d');
+    b=`${balance()}
     ${d.length?`<section class="sec"><h2>${L('Chaque jour','Every day')}</h2><div class="list">${d.map(c=>choreRow(c)).join('')}</div></section>`:''}
     <section class="sec"><h2>${L('Une pièce par jour','One room a day')}</h2><div class="col" style="gap:8px">${[0,1,2,3,4,5,6].map(i=>{const x=wk.filter(c=>choreDay(c)===i);return`<div class="wdc${i===t?' now':''}"><b>${esc(dayAbbr(i))}</b><div class="list">${x.map(c=>choreRow(c)).join('')||`<p class="it muted">${L('Repos','Rest')}</p>`}</div></div>`}).join('')}</div></section>
     <p class="muted small">${L('Une semaine manquée ? On repart à neuf lundi. Rien ne s’accumule.','Missed a week? You start fresh on Monday. Nothing piles up.')}</p>`
   }else if(ui.cr==='m')b=`<section class="sec"><h2>${esc(cap(F(today(),{month:'long'})))}</h2><div class="list">${chores('m').map(c=>choreRow(c)).join('')||`<p class="it muted">${L('Rien pour l’instant.','Nothing yet.')}</p>`}</div></section>`;
-  else b=SEASONS().map(([k,l])=>[k,l,chores('s').filter(c=>(c.season||'spring')===k)]).filter(x=>x[2].length).map(([k,l,x])=>`<section class="sec"><h2>${esc(l)}${k===season()?`<small>${L('en ce moment','right now')}</small>`:''}</h2><div class="list">${x.map(c=>choreRow(c)).join('')}</div></section>`).join('')||`<p class="muted">${L('Rien pour l’instant.','Nothing yet.')}</p>`;
-  return back()+pageT(L('Ménage','Cleaning'),more('cleaning'))+segH('cr',ui.cr,[['w',L('Semaine','Week')],['m',L('Mois','Month')],['s',L('Saisons','Seasons')]],L('Rythme','Rhythm'))+b
+  else if(ui.cr==='p')b=splitView();
+  else{const yr=S.chores.filter(c=>!c.off&&rhythm(c)==='w'&&c.from&&c.to);
+    b=SEASONS().map(([k,l])=>[k,l,[...chores('s'),...chores('n')].filter(c=>(c.season||'spring')===k)]).filter(x=>x[2].length).map(([k,l,x])=>`<section class="sec"><h2>${esc(l)}${k===season()?`<small>${L('en ce moment','right now')}</small>`:''}</h2><div class="list">${x.map(c=>rhythm(c)==='n'?planRow(c,choreN(c)||L('Au besoin','As needed')):choreRow(c)).join('')}</div></section>`).join('')
+    +(yr.length?`<section class="sec"><h2>${L('Chaque semaine, en saison','Every week, in season')}</h2><div class="list">${yr.map(c=>planRow(c,span(c))).join('')}</div></section>`:'')||`<p class="muted">${L('Rien pour l’instant.','Nothing yet.')}</p>`}
+  return back()+pageT(L('Ménage','Cleaning'),more('cleaning'))+segH('cr',ui.cr,[['w',L('Semaine','Week')],['m',L('Mois','Month')],['s',L('Saisons','Seasons')],['p',L('Partage','Split')]],L('Vue','View'))+b
   +`<button class="btn" data-act="chore-form">+ ${L('Tâche ménagère','Chore')}</button>${paused.length?`<details class="list" data-keep="paused"><summary class="it"><span class="gr">${L('En pause','Paused')} (${paused.length})</span><span class="pm"></span></summary>${paused.map(c=>`<div class="it"><span class="gr">${esc(choreT(c))}</span><button class="btn sm" data-act="chore-on" ${did(c.id)}>${L('Reprendre','Resume')}</button></div>`).join('')}</details>`:''}`};
 
 /* ---------- Packing ---------- */
@@ -639,17 +659,17 @@ function taskForm(id,day){
    remove:id?removed(L('Tâche supprimée','Task deleted'),()=>del('tasks',id)):null});
 }
 function choreForm(id){
-  const c=id?S.chores.find(x=>x.id===id):{rhythm:ui.cr==='w'?'w':ui.cr,dow:5,who:'both',min:15,season:season()};if(!c)return;const r=rhythm(c);
+  const c=id?S.chores.find(x=>x.id===id):{rhythm:ui.cr==='p'?'w':ui.cr,dow:5,who:'both',min:15,season:season()};if(!c)return;const r=rhythm(c);
   openDlg(id?L('Modifier la tâche ménagère','Edit chore'):L('Nouvelle tâche ménagère','New chore'),`${fld(L('Quoi','What'),`<input name="title" value="${esc(id?choreT(c):'')}">`)}${fld(L('Détail (facultatif)','Detail (optional)'),`<input name="note" value="${esc(choreN(c))}">`)}
   ${fld(L('Rythme','Rhythm'),`<select name="rhythm">${RHYTHM().map(([v,l])=>opt(v,l,r)).join('')}</select>`)}
-  <div data-for="w"${r==='w'?'':' hidden'}>${fld(L('Quel jour','Which day'),`<select name="dow">${[0,1,2,3,4,5,6].map(i=>opt(i,cap(dayName(i)),choreDay(c))).join('')}</select>`)}</div>
-  <div data-for="s"${r==='s'?'':' hidden'}>${fld(L('Quelle saison','Which season'),`<select name="season">${SEASONS().map(([v,l])=>opt(v,l,c.season||'spring')).join('')}</select>`)}</div>
+  <div data-for="w"${r==='w'?'':' hidden'}>${fld(L('Quel jour','Which day'),`<select name="dow">${[0,1,2,3,4,5,6].map(i=>opt(i,cap(dayName(i)),choreDay(c))).join('')}</select>`)}<div class="f2" style="margin-top:14px">${[['from',L('Seulement à partir de','Only from')],['to',L('Jusqu’à','Until')]].map(([n,l])=>fld(l,`<select name="${n}">${opt(0,L('Toute l’année','All year'),c[n]||0)}${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>opt(m,cap(F(`2024-${pad(m)}-01`,{month:'long'})),c[n]||0)).join('')}</select>`)).join('')}</div></div>
+  <div data-for="sn"${r==='s'||r==='n'?'':' hidden'}>${fld(L('Quelle saison','Which season'),`<select name="season">${SEASONS().map(([v,l])=>opt(v,l,c.season||'spring')).join('')}</select>`)}</div>
   <div class="f2">${fld(L('Pour qui','For whom'),`<select name="who">${opt('both',L('Ensemble','Together'),c.who)}${humans().map(p=>opt(p.k,p.name,c.who)).join('')}${opt('rotate',L('Chacun son tour','Take turns'),c.who)}${opt('',L('À décider','Anyone'),c.who||'')}</select>`)}${fld('Minutes',`<input name="min" inputmode="numeric" value="${esc(c.min||'')}">`)}</div>
   ${id?`<div class="pick"><label><input type="checkbox" name="off"${c.off?' checked':''}> ${L('Mettre en pause','Pause it')}</label></div>`:''}`,
   {save:fd=>{const ti=need(fd,'title',L('Nomme la tâche.','Name the chore.'));if(!ti)return false;const rh=val(fd,'rhythm'),nt=val(fd,'note'),fr=lang==='fr'&&id&&c.titleFr,frn=lang==='fr'&&id&&(c.titleFr||c.noteFr);
-    put('chores',id||uid(),{room:'Whole house',last:'',...c,title:fr?c.title:ti,titleFr:fr?ti:c.titleFr||'',note:frn?c.note||'':nt,noteFr:frn?nt:c.noteFr||'',rhythm:rh,every:{d:1,w:7,m:30,s:365}[rh],dow:Number(val(fd,'dow')),season:val(fd,'season'),who:val(fd,'who'),min:Math.max(0,parseInt(val(fd,'min'))||0),off:!!fd.get('off')});saved()},
+    put('chores',id||uid(),{room:'Whole house',last:'',...c,title:fr?c.title:ti,titleFr:fr?ti:c.titleFr||'',note:frn?c.note||'':nt,noteFr:frn?nt:c.noteFr||'',rhythm:rh,every:{d:1,w:7,m:30,s:365,n:365}[rh],from:Number(val(fd,'from'))||Number(val(fd,'to')),to:Number(val(fd,'to'))||Number(val(fd,'from')),dow:Number(val(fd,'dow')),season:val(fd,'season'),who:val(fd,'who'),min:Math.max(0,parseInt(val(fd,'min'))||0),off:!!fd.get('off')});saved()},
    remove:id?removed(L('Tâche ménagère supprimée','Chore deleted'),()=>del('chores',id)):null});
-  const f=$('#dlgForm');f.elements.rhythm.onchange=e=>f.querySelectorAll('[data-for]').forEach(d=>d.hidden=d.dataset.for!==e.target.value);
+  const f=$('#dlgForm');f.elements.rhythm.onchange=e=>f.querySelectorAll('[data-for]').forEach(d=>d.hidden=!d.dataset.for.includes(e.target.value));
 }
 function noteForm(id){
   const n=id?S.notes.find(x=>x.id===id):{};if(!n)return;
@@ -890,8 +910,8 @@ const A={
     undoable(was?BACK():DONE(),()=>put('tasks',t.id,d.d?{...t,doneOn:was?on.filter(x=>x!==d.d):[...on.filter(x=>x>=add(today(),-60)),d.d]}:{...t,done:!t.done,doneBy:t.done?'':me()}))},
   late:d=>{const t=S.tasks.find(x=>x.id===d.id);if(!t)return;d.v==='t'?undoable(L('Mis à aujourd’hui','Moved to today'),()=>put('tasks',t.id,{...t,day:today()})):d.v==='done'?undoable(DONE(),()=>put('tasks',t.id,{...t,done:true,doneBy:me()})):undoable(L('Laissé tomber','Let go'),()=>del('tasks',t.id))},
   'chore-form':d=>choreForm(d.id),
-  'chore-toggle':d=>{const c=S.chores.find(x=>x.id===d.id);if(!c)return;const on=choreDone(c);undoable(on?BACK():DONE(),()=>put('chores',c.id,on?{...c,last:c.prev||'',prev:'',lastBy:c.prevBy||''}:{...c,last:today(),lastBy:me(),prev:c.last||'',prevBy:c.lastBy||''}))},
-  'chore-who':d=>{const c=S.chores.find(x=>x.id===d.id);if(!c)return;const o=[...humans().map(p=>p.k),'both'],n=o[(o.indexOf(c.who)+1)%o.length];undoable(choreT(c)+' : '+P(n).name,()=>put('chores',c.id,{...c,who:n}))},
+  'chore-toggle':d=>{const c=S.chores.find(x=>x.id===d.id);if(!c||rhythm(c)==='n')return;const on=choreDone(c);undoable(on?BACK():DONE(),()=>put('chores',c.id,on?{...c,last:c.prev||'',prev:'',lastBy:c.prevBy||''}:{...c,last:today(),lastBy:me(),prev:c.last||'',prevBy:c.lastBy||''}))},
+  'chore-who':d=>{const c=S.chores.find(x=>x.id===d.id);if(!c)return;const o=[...humans().map(p=>p.k),'both','rotate'],n=o[(o.indexOf(c.who)+1)%o.length];undoable(choreT(c)+' : '+P(n).name,()=>put('chores',c.id,{...c,who:n}))},
   'chore-on':d=>{const c=S.chores.find(x=>x.id===d.id);if(c)undoable(L('De retour dans le ménage','Back in the rota'),()=>put('chores',c.id,{...c,off:false}))},
   'gro-toggle':d=>{const g=S.groceries.find(x=>x.id===d.id);if(g)undoable(g.done?L('Remis sur la liste','Back on the list'):L('Dans le panier','In the cart'),()=>put('groceries',g.id,{...g,done:!g.done}))},
   'gro-form':d=>groForm(d.id),'list-form':()=>listForm(),'list-edit':()=>listForm(ui.gl),
