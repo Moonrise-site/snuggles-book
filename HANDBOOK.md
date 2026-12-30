@@ -29,7 +29,7 @@ Signed in, you can read and change everything in the book, the same as Cath and 
 3. **Never change** `supabase-setup.sql`, the database rules, or the `members` table. Those control who can get in.
 4. **Keep the people keys as they are:** `a` = Cath, `b` = Conner, `c` = Jackie (you), `d` = Moonrise (the dogs, a tag, not a person).
 5. When you add something for someone, set `who` to their key.
-6. The app is in English, and Cath sometimes writes in French. Keep whatever language a title is written in.
+6. The app works in French and English; each phone picks its own under **Home → This device**. Keep whatever language a title is written in.
 
 ---
 
@@ -96,6 +96,8 @@ Dates are `YYYY-MM-DD` text, times are `HH:MM`, and `at` is a timestamp in milli
 | `done` | `false` | `true` = bought |
 | `by` | `"a"` | who added it |
 | `at` | `1797171803260` | when added |
+| `list` | `""` | which list: empty = the main one, otherwise an id from `settings` item `lists` |
+| `from` | `"Tofu Stir Fry"` | optional: the recipe it came from |
 
 ### `tasks`: to-dos, by day
 | field | example | notes |
@@ -120,10 +122,13 @@ Dates are `YYYY-MM-DD` text, times are `HH:MM`, and `at` is a timestamp in milli
 | `who` | `["a","b"]` (a list) |
 | `loc`, `notes` | text |
 | `repeat` | `none`, `weekly`, `fortnightly`, `monthly`, `yearly` |
+| `until` | optional last date for a repeating event |
 
 An event with an `endDate` shows on every day up to that date, and should have `repeat` set to `none`.
 
-(`gcal` holds old copies of Google Calendar events. It doesn't update anymore, so leave it alone.)
+Regular routines (same title every week, two weeks or month) are shown smaller in the Week page.
+
+(`gcal` holds old copies of Google Calendar events. It doesn't update anymore, so leave it alone. Some repeating `events` start right after the last old copy, so nothing shows twice.)
 
 ### `meals`: dinner plan
 The item's **id is the date** (`"2026-12-24"`).
@@ -131,6 +136,7 @@ The item's **id is the date** (`"2026-12-24"`).
 |---|---|---|
 | `rid` | `"startare1"` | a recipe's id, **or** |
 | `text` | `"Takeout"` | free text when it's not a recipe |
+| `sent` | `"startare1"` | set by the app once that recipe's ingredients are on the grocery list |
 
 ### `recipes`: recipe book
 | field | example | notes |
@@ -144,15 +150,20 @@ The item's **id is the date** (`"2026-12-24"`).
 | `notes` | text | |
 | `photo` | `"photos/name.jpg"` | optional; the file goes in the `photos/` folder of the repo |
 
-### `chores`: cleaning rota
+### `chores`: cleaning
+Each chore has a rhythm instead of a countdown. A missed week isn't carried over: everything starts fresh on Monday.
 | field | example | notes |
 |---|---|---|
-| `title` | `"Bathroom deep clean"` | |
-| `room` | `"Bathroom"` | Kitchen, Bathroom, Bedrooms, Living room, Whole house, Outside |
-| `every` | `7` | days between cleans |
-| `last` | `"2026-12-08"` | last done |
-| `who` | `"a"` | a key, `"rotate"` (takes turns), or empty |
-| `lastBy` | `"a"` | who did it last |
+| `title` / `titleFr` | `"Floors"` / `"Planchers"` | English and French names |
+| `note` / `noteFr` | `"Sinks and mirrors"` | optional detail |
+| `rhythm` | `"w"` | `d` every day, `w` every week, `m` every month, `s` once a season |
+| `dow` | `5` | weekly chores: the day, Monday = 0 to Sunday = 6 |
+| `season` | `"spring"` | seasonal chores; copy the value from an existing one |
+| `min` | `20` | minutes, used for the "who does what" bar |
+| `who` | `"a"` | a key, `"both"`, or empty |
+| `last` / `lastBy` | `"2027-02-08"` / `"a"` | last done, and by whom |
+| `prev` / `prevBy` | | the time before, so a tick can be undone |
+| `off` | `true` | paused: kept, but not shown in the week |
 
 ### `packing`: packing list
 | field | example | notes |
@@ -162,7 +173,13 @@ The item's **id is the date** (`"2026-12-24"`).
 | `done` | `false` | `true` = packed |
 | `at` | `1797540381271` | sets the order |
 
-The trip name is in `settings`, item `packing`: `{"trip": "Weekend away", "when": "3 to 5 May"}`.
+The trip name is in `settings`, item `packing`: `{"trip": "Weekend away", "when": "3 to 5 May", "end": "2027-05-05"}`. After `end`, the app offers to keep the list as a template (`kept` = already done).
+
+### `templates`: packing lists to reuse
+`name`, `nameFr`, and `secs`: a list of `{"s": "Dogs", "items": ["Leashes", "Bowls"]}`, using the same section names as `packing`.
+
+### `house`: house book (contacts, contracts, the house)
+`sec` (copy it from an existing entry), `title`, `body` (a phone number in it becomes a call link), `gone` (`true` = hidden). The page also shows built-in blanks to fill in, such as the plumber and the vet. **Never put passwords here.**
 
 ### `notes`: home notes
 `title`, `body` (text), `pinned` (`true` shows it on Today).
@@ -170,6 +187,7 @@ The trip name is in `settings`, item `packing`: `{"trip": "Weekend away", "when"
 ### `settings`: house settings (change only when asked)
 - `home`: home name, `people`, `staples`, `themes`, `pantry`, `shared` colour
 - `packing`: trip name and dates
+- `lists`: extra grocery lists, `{"items": [{"id": "…", "name": "Hardware store"}]}`
 - `calendars`: old Google Calendar settings (no longer used)
 
 ### `budget`
@@ -187,15 +205,21 @@ Read the item first and send all of it back, changing only what you need.
 
 ### What's here
 - **`index.html`** is the whole app: HTML, CSS and plain JavaScript in one file. There's no build step and no framework.
+- **`sw.js`**: keeps the app's files on the device so it opens without a connection. It never stores household data.
 - **`config.js`**: Supabase address and public key.
 - **`manifest.json`** and icons: the Home Screen app.
 - **`photos/`**: recipe photos.
 
 Inside `index.html`, the parts to know:
 - `COLS` lists the collections. A new list must be added there.
-- `put(col, id, obj)` and `del(col, id)` save and delete. Always use these; never call Supabase directly from page code.
-- `VIEWS` lists the pages in the menu, and `R.<page>` draws each page.
-- `connect()`, `loginScreen()` and `startSync()` handle sign-in and live updates. Don't change these unless that's the task.
+- `L('texte français', 'English text')` wraps **every** text people see. Always write both.
+- `put(col, id, obj)` and `del(col, id)` save and delete. Always use these; never call Supabase directly from page code. They save on the device first, then send, so they also work with no connection.
+- `undoable('message', () => { … })` runs changes and shows the message with an Undo button. Use it for ticks, moves and deletes.
+- `R.<page>` draws each page: `today`, `week`, `meals`, `groceries`, `home`, `cleaning`, `packing`, `book`, `budget`. The address ends with the page name, e.g. `#week`.
+- A button with `data-act="name"` runs `A.name`, with its other `data-` values.
+- Printing and other extras are in the **⋯** menu at the top of a page.
+- `esc()` goes around anything typed by a person before it's put in the page.
+- `connect()`, `loginScreen()`, `startSync()`, `pull()` and `flush()` handle sign-in, live updates and offline changes. Don't change these unless that's the task.
 
 ### How to work
 1. **Cath gives you access:** she adds your GitHub account as a collaborator on the repo (Settings → Collaborators).
@@ -206,12 +230,13 @@ Inside `index.html`, the parts to know:
    ```
    Open http://localhost:8000 and sign in. Everything works there, but it's the **real data**, so test with items you add and then remove.
 4. **Open a pull request** with a short, plain explanation for Cath of what changes for her. She merges it.
-5. **About a minute after the merge**, the change is live. People may need to close and reopen the app to see it.
+5. **About a minute after the merge**, the change is live. People may need to close and reopen the app, sometimes twice, to see it.
 
 ### Style
 - Keep the calm look: navy, apricot and warm off-white, with the Fraunces and Figtree fonts.
 - Buttons and form fields are at least 44px tall, so they're easy to tap on a phone.
-- Write in plain, warm English, the way the app already talks.
+- Write in plain, warm French (Québec, tu) and English, the way the app already talks.
+- Check both languages, and both light and dark.
 - Make it work on a phone first.
 
 ---
@@ -221,4 +246,4 @@ Inside `index.html`, the parts to know:
 - **The app says it can't connect:** the Supabase project may be paused (free projects pause after about a week without use). Cath can open supabase.com and click **Restore**. Nothing is lost.
 - **"permission denied" or a 401:** your token ran out (sign in again), or your email isn't on the household list (ask Cath).
 - **A change broke the app:** revert the merge commit on GitHub. The site goes back to the previous version within a minute. The data isn't affected.
-- **Backups:** in the app, Household settings → Download a backup. Suggest one to Cath before any big change.
+- **Backups:** in the app, Home → Settings, backup and sign-in → back up now. Suggest one to Cath before any big change.
