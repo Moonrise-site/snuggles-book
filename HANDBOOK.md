@@ -112,6 +112,12 @@ Dates are `YYYY-MM-DD` text, times are `HH:MM`, and `at` is a timestamp in milli
 | `doneOn` | `["2026-12-14"]` | repeating tasks only: the days it was ticked |
 | `doneBy` | `"a"` | who ticked it |
 | `src` | `"kennel"` | optional label for where it came from |
+| `kb` | `"nails"` | repeating tasks linked with the Kennel Book: `nails` or `training` |
+| `kbDogs` | `["Rex","Luna"]` | linked tasks: the dogs' names, spelled as in the Kennel Book |
+| `kbFrom` | `"2027-01-01"` | linked tasks: nothing before this day is compared |
+| `kbOn` | `["2027-01-05"]` | written by the app: days already matched in both. **Don't edit it.** |
+
+**Linked with the Kennel Book:** ticking one of these tasks for a day logs it for each dog in the Kennel Book, and logging it there for every dog ticks it here, for the same day. To tick one yourself, just add the day to `doneOn`; a linked phone passes it on. The app never deletes something that was written in the Kennel Book itself.
 
 ### `events`: calendar events
 | field | example |
@@ -204,6 +210,7 @@ Buying something doesn't raise `qty` by itself: update it when the shopping is p
 - `packing`: trip name and dates
 - `lists`: extra grocery lists, `{"items": [{"id": "…", "name": "Hardware store"}]}`
 - `calendars`: old Google Calendar settings (no longer used)
+- `kennel`: address and public key of the Kennel Book, used by the link. Don't change it
 
 ### `budget`
 The item `current` holds the Budget page's figures. **They go in the database only, never in the code.**
@@ -234,6 +241,7 @@ Inside `index.html`, the parts to know:
 - A button with `data-act="name"` runs `A.name`, with its other `data-` values.
 - Printing and other extras are in the **⋯** menu at the top of a page.
 - `esc()` goes around anything typed by a person before it's put in the page.
+- `kbSync()` and the `kb…` functions are the link with the Kennel Book. Each person links their own device once, under Home → This device, with their Kennel Book login.
 - `connect()`, `loginScreen()`, `startSync()`, `pull()` and `flush()` handle sign-in, live updates and offline changes. Don't change these unless that's the task.
 
 ### How to work

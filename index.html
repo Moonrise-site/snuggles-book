@@ -272,7 +272,7 @@ async function pull(){
     const N={};COLS.forEach(c=>N[c]=[]);
     rows.forEach(r=>{const k=key(r.col,r.id);if(N[r.col]&&!dirty.has(k)&&!box.has(k))N[r.col].push({...r.data,id:r.id})});
     COLS.forEach(c=>S[c].forEach(x=>{const k=key(c,x.id);if(dirty.has(k)||box.has(k))N[c].push(x)}));
-    COLS.forEach(c=>S[c]=N[c]);loaded=true;setNet(true);saveCache();render();
+    COLS.forEach(c=>S[c]=N[c]);loaded=true;setNet(true);saveCache();render();kbSoon(200);
   }finally{pulling=false}
 }
 async function listen(){
@@ -310,7 +310,7 @@ async function startSync(){
   if(!ok){await forget();loginScreen(L('Ce compte n’est pas encore sur la liste de la maison.','This account isn’t on the household list yet.'));return}
   listen();await flush();await pull();
 }
-async function forget(){if(chan){const c=chan;chan=null;try{await sb.removeChannel(c)}catch(e){}}try{await sb.auth.signOut({scope:'local'})}catch(e){}acct='';loaded=false;live=false;box.clear();clearTimeout(cT);store.del(BK);store.del(CK);COLS.forEach(c=>S[c]=[])}
+async function forget(){await kbLeave();if(chan){const c=chan;chan=null;try{await sb.removeChannel(c)}catch(e){}}try{await sb.auth.signOut({scope:'local'})}catch(e){}acct='';loaded=false;live=false;box.clear();clearTimeout(cT);store.del(BK);store.del(CK);COLS.forEach(c=>S[c]=[])}
 async function signOut(){await flush();if(box.size){toast(L('Des changements attendent encore le réseau. Réessaie une fois en ligne.','Some changes are still waiting for a connection. Try again once you’re online.'));return}closeDlg();await forget();loginScreen()}
 function loginScreen(msg){
   loaded=false;document.body.classList.add('out');$('#offb').hidden=true;document.documentElement.lang=lang;
@@ -438,7 +438,7 @@ const R={};
 const ck=(act,data,on,color,label)=>`<button type="button" class="ck" data-act="${act}" ${data} aria-pressed="${!!on}" aria-label="${esc(label)}" style="--c:${esc(color||'var(--muted)')}"><i>${ic('ck')}</i></button>`;
 const did=(id,d)=>`data-id="${esc(id)}"${d?` data-d="${esc(d)}"`:''}`;
 const whoP=w=>{const p=P(w);return`<span class="wh" style="--c:${esc(p.color)}"><i></i>${esc(p.name)}</span>`};
-const taskRow=(t,extra='')=>`<div class="it${t.done?' on':''}">${ck('task-toggle',did(t.id,t.occ),t.done,t.who?P(t.who).color:shared(),t.title)}<button type="button" class="gr" data-act="edit-task" ${did(t.id)}>${esc(t.title)}${t.time||extra?`<small>${esc([t.time&&hm(t.time),extra].filter(Boolean).join(' · '))}</small>`:''}</button>${t.who?whoP(t.who):''}</div>`;
+const taskRow=(t,extra='')=>`<div class="it${t.done?' on':''}">${ck('task-toggle',did(t.id,t.occ),t.done,t.who?P(t.who).color:shared(),t.title)}<button type="button" class="gr" data-act="edit-task" ${did(t.id)}>${esc(t.title)}${t.time||extra?`<small>${esc([t.time&&hm(t.time),t.kb&&store.get(KA)&&'Kennel Book',extra].filter(Boolean).join(' · '))}</small>`:''}</button>${t.who?whoP(t.who):''}</div>`;
 const whoBtn=(c,w,nm)=>`<button type="button" class="wh" style="--c:${esc(P(w).color)}" data-act="chore-who" ${did(c.id)} aria-label="${esc(choreT(c))} : ${esc(nm)}. ${L('Changer','Change')}"><i></i>${esc(nm)}</button>`;
 /* a chore with no box to tick: the split, and things that depend on the weather */
 const planRow=(c,tail,chip=true)=>`<div class="it"><button type="button" class="gr" data-act="chore-form" ${did(c.id)}>${esc(choreT(c))}${tail?`<small>${esc(tail)}</small>`:''}</button>${chip?whoBtn(c,c.who||'',P(c.who||'').name):''}</div>`;
@@ -538,7 +538,7 @@ R.home=()=>{
   const c=choresToday().filter(x=>!choreDone(x)).length,e=houseItems().filter(x=>!x.body).length,tr=tripInfo(),pk=S.packing.length,low=S.inventory.filter(isLow).length;
   const b=(k,t,s)=>`<a class="hb" href="#${k}"><span class="ic">${ic(k)}</span><span><h3>${esc(t)}</h3><span class="muted small">${esc(s)}</span></span></a>`;
   return pageT(L('Maison','Home'))+`<div class="hub">${b('cleaning',L('Ménage','Cleaning'),c?L(`${c} aujourd’hui`,`${c} today`):L('Fini pour aujourd’hui','Done for today'))}${b('inventory',L('Inventaire','Inventory'),S.inventory.length?(low?L(`${low} à racheter bientôt`,`${low} to buy soon`):L(`${S.inventory.length} articles, tout est beau`,`${S.inventory.length} items, all good`)):L('Ce qu’il y a dans la maison','What’s in the house'))}${b('packing',L('Bagages','Packing'),[tr.trip,tripOver()?L('terminé','finished'):pk?`${S.packing.filter(x=>x.done).length} / ${pk}`:''].filter(Boolean).join(', ')||L('Listes de voyage','Trip lists'))}${b('book',L('Carnet de la maison','House book'),L('Contacts, contrats, notes','Contacts, contracts, notes')+(e?' · '+L(`${e} à remplir`,`${e} to fill in`):''))}${b('budget','Budget',L('Le résumé de Jackie','Jackie’s summary'))}</div>
-  <section class="sec"><h2>${L('Cet appareil','This device')}</h2><div class="col" style="gap:12px">${langSeg()}${segH('theme',theme(),[['',L('Auto','Auto')],['light',L('Clair','Light')],['dark',L('Sombre','Dark')]],L('Couleurs','Colours'))}<button class="link" data-act="settings">${L('Réglages, sauvegarde et connexion','Settings, backup and sign-in')}</button></div></section>`};
+  <section class="sec"><h2>${L('Cet appareil','This device')}</h2><div class="col" style="gap:12px">${langSeg()}${kbCfg()?`<button class="btn" data-act="kennel">Kennel Book : ${kbSt==='on'?L('relié','linked'):kbSt==='off'?L('pas de réponse','no answer'):kbSt?L('à vérifier','needs a look'):L('relier cet appareil','link this device')}</button>`:''}${segH('theme',theme(),[['',L('Auto','Auto')],['light',L('Clair','Light')],['dark',L('Sombre','Dark')]],L('Couleurs','Colours'))}<button class="link" data-act="settings">${L('Réglages, sauvegarde et connexion','Settings, backup and sign-in')}</button></div></section>`};
 
 /* ---------- Cleaning ---------- */
 const balance=()=>{const hs=humans().slice(0,2),tot=hs.map(p=>load(p.k));if(hs.length<2||!(tot[0]+tot[1]))return'';
@@ -625,6 +625,82 @@ R.budget=()=>{
   <section class="sec"><h2>${L('Le partage','How we split it')}</h2><div class="card">${row(L('Hypothèque','Mortgage'),'50 / 50')}${row(L('Le reste, selon le revenu net','Everything else, by net income'),say(s.shares,' · '))}${row(L('Coussin au compte conjoint','Buffer into the joint account'),s.buffer&&esc(s.buffer)+L(' chacun, par mois',' each, monthly'))}${row(L('Solde minimum au conjoint','Minimum balance kept in joint'),esc(s.minimum))}</div></section>
   <section class="sec"><h2>${L('Les mois à 3 paies','3-pay months')}</h2><div class="card"><p>${L(`Deux fois par an, il y a une 3e paie, et <b>chacun fait un 3e virement complet au compte conjoint</b>, le même qu’aux autres paies : ${say(s.transfers,', ')}. Les deux premiers couvrent déjà les factures du mois, alors cette 3e paie est en surplus. Ça fait <b>${esc(s.extraYear)} par an</b> pour le fonds de projets.`,`Twice a year there’s a 3rd pay, and <b>we each put a full 3rd transfer into the joint account</b>, the same as every other pay: ${say(s.transfers,', ')}. The first two already cover the month’s bills, so that 3rd one is extra. It builds up to <b>${esc(s.extraYear)} a year</b>, headed to the project fund.`)}</p></div></section>
   ${open}<p class="muted small">${L('Résumé à lire seulement. Les changements se font dans Google Sheets ; Jackie met cette page à jour.','Read-only summary. Changes happen in Google Sheets; Jackie refreshes this page.')}</p>`};
+
+/* ---------- link with the Kennel Book ----------
+   Repeating tasks with kb:'nails' or kb:'training' are kept the same in both apps, for the dogs named in kbDogs, from the day kbFrom.
+   kbOn lists the days already matched, so an untick on either side can be told apart from a tick that hasn't been sent yet.
+   It only ever deletes what it wrote itself (src:'snuggles'), never something written in the Kennel Book. */
+const KA='snuggles-kennel',kbCfg=()=>{const k=setting('kennel');return/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(k.url||'')&&k.key?k:null};
+let kb=null,kbSt='',kbBusy=false,kbAgain=false,kbT=0; /* kbSt: '' not linked, on, off (no answer), bad (refused) */
+const kbOpen=()=>{const c=kbCfg();if(!c||!window.supabase)return null;return kb=kb||window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:KA}})};
+const kbSoon=(n=700)=>{clearTimeout(kbT);kbT=setTimeout(kbSync,n)};
+const kbState=s=>{if(kbSt!==s){kbSt=s;scheduleRender()}};
+const kbAsk=async q=>{const{data,error,status}=await q;if(error){const e=new Error(error.message||'error');e.code=error.code;e.net=netErr(error,status);throw e}return data||[]};
+const kbNew=(col,id,data)=>kbAsk(kb.from('kb_docs').insert({col,id,data})).catch(e=>{if(e.code!=='23505')throw e});
+/* change one record only if nobody else changed it since it was read */
+async function kbEdit(col,id,fn){for(let i=0;i<4;i++){const r=(await kbAsk(kb.from('kb_docs').select('data,updated_at').eq('col',col).eq('id',id)))[0];if(!r)return false;const n=fn(r.data);if(!n)return true;
+  if((await kbAsk(kb.from('kb_docs').update({data:n}).eq('col',col).eq('id',id).eq('updated_at',r.updated_at).select('id'))).length)return true}return false}
+const kbRows=(col,f)=>kbAsk(f(kb.from('kb_docs').select('id,data').eq('col',col)).limit(1000)).then(r=>r.map(x=>({...x.data,id:x.id})));
+/* the Kennel Book's weekly care: one record per dog, dated on the routine day of that week */
+async function kbWeekly(dog,d,on){
+  const c=(await kbRows('settings',q=>q.eq('id','weeklycare')))[0]||{};if(Array.isArray(c.items)&&c.items.length&&!c.items.some(x=>/nail|griff|ongle/i.test(x)))return false;
+  const w=add(monday(d),((c.day??2)+6)%7),r=(await kbRows('care',q=>q.eq('data->>kind','Weekly care').eq('data->>dogId',dog).eq('data->>date',w)))[0],has=r&&(r.done||[]).includes('nails');
+  if(on){if(has)return false;r?await kbEdit('care',r.id,x=>({...x,done:[...new Set([...(x.done||[]),'nails'])]})):await kbNew('care',`weekly-${dog}-${w}`,{dogId:dog,kind:'Weekly care',date:w,done:['nails'],findings:[],treatment:'',notes:'',nextDue:''});return true}
+  if(has)await kbEdit('care',r.id,x=>({...x,done:(x.done||[]).filter(k=>k!=='nails')}));return true}
+const KB={
+  nails:{read:()=>kbRows('care',q=>q.eq('data->>kind','Nails').gte('data->>date',add(today(),-120))).then(r=>r.filter(x=>x.skipped!=='yes')),
+    async add(dog,d,all){const p=all.filter(x=>x.dogId===dog&&x.date<d).sort((a,b)=>b.date.localeCompare(a.date))[0]||{},wk=await kbWeekly(dog,d,true);
+      await kbNew('care',`quick-nails-${dog}-${d}`,{dogId:dog,kind:'Nails',date:d,method:p.method||'Clippers',paws:p.paws||'All four',nextDue:p.nextDue?add(d,Math.max(1,diff(p.date,p.nextDue))):'',notes:'',src:'snuggles',wk})},
+    async rm(r,all){if(r.wk&&!all.some(x=>x.id!==r.id&&x.dogId===r.dogId&&monday(x.date)===monday(r.date)))await kbWeekly(r.dogId,r.date,false);await kbAsk(kb.from('kb_docs').delete().eq('col','care').eq('id',r.id))}},
+  training:{read:()=>kbRows('runs',q=>q.in('data->>kind',['train','habit']).gte('data->>date',add(today(),-14))).then(r=>r.filter(x=>x.kind==='train'||x.habit==='training')),
+    add:(dog,d)=>kbNew('runs',`training-${dog}-${d}`,{kind:'habit',habit:'training',dogId:dog,date:d,min:10,src:'snuggles'}),
+    rm:r=>kbAsk(kb.from('kb_docs').delete().eq('col','runs').eq('id',r.id))}
+};
+const kbTasks=()=>S.tasks.filter(t=>KB[t.kb]&&isRep(t)&&Array.isArray(t.kbDogs)&&t.kbDogs.length);
+const kbSet=(id,d,o)=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;const f=(a,on)=>{const l=(Array.isArray(a)?a:[]).filter(x=>x!==d&&x>=add(today(),-60));return on?[...l,d]:l};
+  put('tasks',id,{...t,...('done'in o?{doneOn:f(t.doneOn,o.done)}:{}),...('ok'in o?{kbOn:f(t.kbOn,o.ok)}:{})})};
+async function kbSync(){
+  if(kbBusy){kbAgain=true;return}
+  if(local||!loaded||!acct||!store.get(KA)||!kbOpen()){if(!store.get(KA))kbState('');return}
+  kbBusy=true;kbAgain=false;
+  try{
+    const{data,error}=await kb.auth.getSession();if(!data||!data.session){kbState(netErr(error)||!navigator.onLine?'off':'');return}
+    /* what we have is noted before asking the Kennel Book: a day marked as matched was written there first */
+    const T=kbTasks().map(t=>({...t})),t0=today(),dogs=await kbRows('dogs',q=>q.not('id','is',null));if(!dogs.length)throw Object.assign(new Error('empty'),{code:'empty'});
+    const kc=setting('kennel');if(!kc.goal&&T.some(t=>t.kb==='training')){const g=T.filter(t=>t.kb==='training').length,ns=T.find(t=>t.kb==='training').kbDogs;
+      for(const x of dogs.filter(x=>ns.includes(x.name)))await kbEdit('dogs',x.id,v=>(v.habits||[]).some(h=>h.id==='training')?null:{...v,habits:[...(v.habits||[]),{id:'training',t:'Training',g,min:true}]});put('settings','kennel',{...kc,goal:true})}
+    for(const kind of Object.keys(KB)){const mine=T.filter(t=>t.kb===kind);if(!mine.length)continue;const all=await KB[kind].read();
+      for(const t of mine){const ids=t.kbDogs.map(n=>dogs.find(x=>x.name===n)).filter(Boolean).map(x=>x.id);if(ids.length!==t.kbDogs.length)continue;
+        for(let i=0;i<14;i++){const d=add(t0,-i);if(d<(t.kbFrom||t0)||!occursT(t,d))continue;
+          const s=(t.doneOn||[]).includes(d),m=(t.kbOn||[]).includes(d),on=all.filter(x=>x.date===d&&ids.includes(x.dogId)),have=ids.filter(x=>on.some(r=>r.dogId===x)),full=have.length===ids.length;
+          const same=()=>{const n=S.tasks.find(x=>x.id===t.id);return n&&(n.doneOn||[]).includes(d)===s};
+          if(s&&!m){for(const x of ids)if(!have.includes(x))await KB[kind].add(x,d,all);kbSet(t.id,d,{ok:true})}
+          else if(s&&m&&!have.length){if(same())kbSet(t.id,d,{done:false,ok:false})}
+          else if(!s&&!m&&full){if(same())kbSet(t.id,d,{done:true,ok:true})}
+          else if(!s&&m){const own=on.filter(r=>r.src==='snuggles'&&!r.notes),left=on.filter(r=>!own.includes(r));
+            if(ids.every(x=>left.some(r=>r.dogId===x))){if(same()){kbSet(t.id,d,{done:true});toast(L('C’est noté dans le Kennel Book. Enlève-le là-bas d’abord.','It’s logged in the Kennel Book. Remove it there first.'))}}
+            else{for(const r of own)await KB[kind].rm(r,all);kbSet(t.id,d,{ok:false})}}
+        }}}
+    kbState('on');
+  }catch(e){kbState(e.net||!navigator.onLine||/fetch|network/i.test(e.message)?'off':'bad')}
+  finally{kbBusy=false;if(kbAgain)kbSoon()}
+}
+setInterval(()=>{if(!document.hidden&&store.get(KA))kbSync()},60000);
+async function kbLeave(){if(kbOpen())try{await kb.auth.signOut({scope:'local'})}catch(e){}store.del(KA);kbSt=''}
+function kbForm(){
+  if(store.get(KA)&&kbSt)return openDlg('Kennel Book',`<p>${kbSt==='on'?L('Cet appareil est relié. Les griffes et le training cochés ici vont dans le dossier des chiens, et l’inverse.','This device is linked. Nails and training ticked here go in the dogs’ records, and the other way around.'):kbSt==='off'?L('Relié, mais le Kennel Book ne répond pas en ce moment. Tes coches partiront toutes seules.','Linked, but the Kennel Book isn’t answering right now. Your ticks will go by themselves.'):L('Le Kennel Book refuse les changements de ce compte. Délie cet appareil, puis relie-le.','The Kennel Book refuses changes from this account. Unlink this device, then link it again.')}</p>`,
+    {foot:`<button type="button" class="btn" data-act="kb-out">${L('Délier cet appareil','Unlink this device')}</button>`});
+  openDlg(L('Relier au Kennel Book','Link the Kennel Book'),`<p class="muted small">${L('Utilise ton courriel et ton mot de passe du Kennel Book, pas ceux du Snuggles book. Une seule fois par appareil.','Use your Kennel Book email and password, not your Snuggles book ones. Only once on each device.')}</p>
+  ${fld(L('Courriel','Email'),'<input name="email" type="email" autocomplete="section-kennel username">')}${fld(L('Mot de passe','Password'),'<input name="pw" type="password" autocomplete="section-kennel current-password">')}<p class="err" role="alert" id="kbErr" hidden></p>`,
+  {saveLabel:L('Relier','Link'),save:fd=>{const em=val(fd,'email'),pw=String(fd.get('pw')||''),b=$('#dlgForm .foot .pri'),say=m=>{const e=$('#kbErr');if(e){e.hidden=false;e.textContent=m}if(b)b.disabled=false};
+    if(!em||!pw){say(L('Écris ton courriel et ton mot de passe.','Type your email and password.'));return false}
+    if(!kbOpen()){say(L('Pas de connexion. Réessaie en ligne.','No connection. Try again online.'));return false}
+    b.disabled=true;(async()=>{const{error,data}=await kb.auth.signInWithPassword({email:em,password:pw});
+      if(error)return say(/invalid/i.test(error.message)?L('Ce courriel et ce mot de passe ne vont pas ensemble.','That email and password don’t match.'):L('Connexion impossible : ','Couldn’t sign in: ')+error.message);
+      const me=(await kb.from('members').select('role').ilike('email',data.user.email)).data;
+      if(!(me||[]).some(x=>['admin','editor'].includes(x.role))){await kbLeave();return say(L('Ce compte ne peut pas écrire dans le Kennel Book.','This account can’t write in the Kennel Book.'))}
+      closeDlg();kbState('on');toast(L('Kennel Book relié','Kennel Book linked'));kbSync()})().catch(()=>say(L('Pas de réponse du Kennel Book. Réessaie plus tard.','No answer from the Kennel Book. Try again later.')));return false}});
+}
 
 /* ---------- dialog ---------- */
 let onSave=null,onDel=null;
@@ -935,7 +1011,11 @@ const A={
   'gro-quick':()=>openDlg(L('Article d’épicerie','Grocery item'),`<input class="inp" name="n" aria-label="${L('Article','Item')}" placeholder="${L('Lait, 2 citrons…','Milk, 2 lemons…')}">`,{saveLabel:L('Ajouter','Add'),save:fd=>{const n=need(fd,'n',L('Écris d’abord l’article.','Type an item first.'));if(!n)return false;addGro(n,'')}}),
   'meal-next':()=>{let d=today();while(mealName(mealOn(d)))d=add(d,1);mealForm(d)},
   'day-open':d=>dayOpen(d.d),'add-event':d=>eventForm(null,d.d||(view()==='week'&&ui.seg==='month'?ui.sel:'')),'edit-event':d=>eventForm(d.id),'add-task':d=>taskForm(null,d.d),'edit-task':d=>taskForm(d.id),
-  'task-toggle':d=>{const t=S.tasks.find(x=>x.id===d.id);if(!t)return;const on=Array.isArray(t.doneOn)?t.doneOn:[],was=d.d?on.includes(d.d):t.done;
+  kennel:kbForm,'kb-out':async()=>{await kbLeave();render();toast(L('Appareil délié','Device unlinked'))},
+  'task-toggle':d=>{const t=S.tasks.find(x=>x.id===d.id);if(!t)return;
+    /* linked with the Kennel Book: undo ticks again instead of putting an old copy back */
+    if(t.kb&&d.d){const w=(t.doneOn||[]).includes(d.d),go=on=>{kbSet(t.id,d.d,{done:on});kbSoon()};go(!w);toast(w?BACK():DONE(),()=>go(w));return}
+   const on=Array.isArray(t.doneOn)?t.doneOn:[],was=d.d?on.includes(d.d):t.done;
     undoable(was?BACK():DONE(),()=>put('tasks',t.id,d.d?{...t,doneOn:was?on.filter(x=>x!==d.d):[...on.filter(x=>x>=add(today(),-60)),d.d]}:{...t,done:!t.done,doneBy:t.done?'':me()}))},
   late:d=>{const t=S.tasks.find(x=>x.id===d.id);if(!t)return;d.v==='t'?undoable(L('Mis à aujourd’hui','Moved to today'),()=>put('tasks',t.id,{...t,day:today()})):d.v==='done'?undoable(DONE(),()=>put('tasks',t.id,{...t,done:true,doneBy:me()})):undoable(L('Laissé tomber','Let go'),()=>del('tasks',t.id))},
   'chore-form':d=>choreForm(d.id),
